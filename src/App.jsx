@@ -79,7 +79,7 @@ export default function App() {
       )}
       <main>
         {seccion === 'recorrida' && <Recorrida key={usuario.id} usuario={usuario} onSinSesion={pedirIngreso} />}
-        {esAdmin && seccion === 'revision' && <Revision />}
+        {esAdmin && seccion === 'revision' && <Revision usuario={usuario} />}
         {esAdmin && seccion === 'padron' && <Padron />}
         {esAdmin && seccion === 'usuarios' && <Usuarios actual={usuario} />}
       </main>

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import { claveDe, descartar } from '../servicios/almacen'
 import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, mesActual, nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
+import Lectura from './Lectura'
 
 const esMenor = (m) => m.lectura && m.anterior !== null && m.lectura.valor < m.anterior
 const paraRevisar = (m) => esMenor(m) && !m.lectura.revisada
@@ -14,13 +16,14 @@ const FILTROS = {
   sinFoto: ['Sin foto', (m) => m.lectura?.sinFoto],
 }
 
-export default function Revision() {
+export default function Revision({ usuario }) {
   const [mes, setMes] = useState(mesActual)
   const [planilla, setPlanilla] = useState(null)
   const [filtro, setFiltro] = useState('todas')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState('')
+  const [abierto, setAbierto] = useState(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -63,6 +66,22 @@ export default function Revision() {
   const revisar = lista?.filter(paraRevisar).length
   const faltan = lista?.filter(FILTROS.faltan[1]).length
 
+  // Acá se corrige directo en el servidor, sin pasar por la cola de la recorrida. Si había
+  // un cambio propio de este lote esperando señal, se saca para que no pise la corrección.
+  async function corregir(cambio) {
+    await cambio()
+    await descartar(claveDe(usuario.id, mes, abierto))
+    setAbierto(null)
+    await cargar()
+  }
+
+  const guardar = ({ foto, ...datos }) => corregir(async () => {
+    if (foto) await api.subirFoto(mes, abierto, foto.id, foto)
+    await api.guardarLectura(mes, abierto, { ...datos, fotoId: foto?.id, tomadaEn: Date.now() })
+  })
+
+  const borrar = () => corregir(() => api.borrarLectura(mes, abierto, Date.now()))
+
   async function copiar() {
     setError('')
     const delPadron = planilla.medidores.filter((m) => m.enPadron)
@@ -79,6 +98,11 @@ export default function Revision() {
     if (window.confirm(`${detalle}Después de cerrar ${nombreMes(mes)}, sólo la administración puede cargar o corregir. Lo podés reabrir. ¿Cerrar?`)) {
       hacer(() => api.put(`/api/cierres/${mes}`))
     }
+  }
+
+  const elegido = abierto && lista?.find((m) => m.lote === abierto)
+  if (elegido) {
+    return <Lectura key={`${mes} ${abierto}`} mes={mes} medidor={elegido} onGuardar={guardar} onBorrar={borrar} onVolver={() => setAbierto(null)} />
   }
 
   return (
@@ -127,14 +151,14 @@ export default function Revision() {
                     <td>{m.lectura?.observacion}</td>
                     <td>
                       {paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
-                      {esMenor(m) && m.lectura.revisada && 'Revisada'}
+                      {esMenor(m) && m.lectura.revisada && 'Revisada '}
+                      <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} onClick={() => setAbierto(m.lote)}>{m.lectura ? 'Corregir' : 'Cargar'}</button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="tenue">Para corregir o borrar una lectura, abrí el lote en Recorrida.</p>
         </>
       )}
     </>

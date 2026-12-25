@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
 import { prepararFoto } from '../servicios/foto'
 
@@ -14,7 +15,7 @@ function leerBorrador(mes, lote) {
   }
 }
 
-export default function Lectura({ mes, medidor, bloqueado, onGuardar, onBorrar, onVolver }) {
+export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, onBorrar, onVolver }) {
   const { lote, anterior, lectura, pendiente } = medidor
   const cargada = pendiente ?? lectura
   const [valor, setValor] = useState(() => leerBorrador(mes, lote) ?? String(cargada?.valor ?? ''))
@@ -81,8 +82,12 @@ export default function Lectura({ mes, medidor, bloqueado, onGuardar, onBorrar, 
 
   async function borrar() {
     if (!window.confirm(`Se borran el número y la foto del lote ${lote} de ${nombreMes(mes)}. ¿Borrar la lectura?`)) return
-    localStorage.removeItem(BORRADOR)
-    await onBorrar()
+    try {
+      await onBorrar()
+      localStorage.removeItem(BORRADOR)
+    } catch (err) {
+      setError(mensajeDe(err))
+    }
   }
 
   async function guardar() {
@@ -93,7 +98,9 @@ export default function Lectura({ mes, medidor, bloqueado, onGuardar, onBorrar, 
       localStorage.removeItem(BORRADOR)
     } catch (err) {
       console.error(err)
-      setError('No se pudo guardar en el celular. Fijate si tiene espacio libre y probá de nuevo.')
+      setError(err instanceof ErrorApi || err.name === 'TimeoutError' || err instanceof TypeError
+        ? mensajeDe(err)
+        : 'No se pudo guardar en el celular. Fijate si tiene espacio libre y probá de nuevo.')
       setGuardando(false)
     }
   }

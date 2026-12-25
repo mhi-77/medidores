@@ -26,7 +26,10 @@ function useLoteAbierto() {
 export default function Recorrida({ usuario, onSinSesion }) {
   const abierto = useLoteAbierto()
   const actual = mesActual()
-  const [mes, setMes] = useState(abierto?.mes ?? actual)
+  const anterior = restarMeses(actual, 1)
+  // Se guarda qué mes se mira, no cuál es: si la app queda abierta y cambia el mes, pasa al nuevo.
+  const [verAnterior, setVerAnterior] = useState(abierto?.mes === anterior)
+  const mes = verAnterior ? anterior : actual
   const [planilla, setPlanilla] = useState(null)
   const [cola, setCola] = useState([])
   const [error, setError] = useState('')
@@ -97,7 +100,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
       .filter((m) => (m.enPadron && m.enRecorrida) || m.lectura || m.pendiente || m.borrando)
   }, [planilla, cola, mes])
 
-  const elegido = abierto && medidores.find((m) => m.lote === abierto.lote)
+  const elegido = abierto?.mes === mes && medidores.find((m) => m.lote === abierto.lote)
   const loteAbierto = elegido?.lote
 
   useEffect(() => {
@@ -152,7 +155,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
         key={`${mes} ${elegido.lote}`}
         mes={mes}
         medidor={elegido}
-        bloqueado={planilla.cerrado && usuario.rol !== 'admin'}
+        bloqueado={verAnterior || (planilla.cerrado && usuario.rol !== 'admin')}
         onGuardar={guardar}
         onBorrar={() => agregarACola({ borrar: true })}
         onVolver={volver}
@@ -171,13 +174,14 @@ export default function Recorrida({ usuario, onSinSesion }) {
   return (
     <>
       <div className="fila">
-        <select aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)}>
-          {[...new Set([actual, restarMeses(actual, 1), mes])].map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
+        <select aria-label="Mes" value={mes} onChange={(e) => setVerAnterior(e.target.value === anterior)}>
+          {[actual, anterior].map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
         </select>
         <strong className="progreso">{hechos} de {medidores.length}</strong>
       </div>
 
-      {planilla?.mes === mes && planilla.cerrado && <p className="aviso">La administración ya cerró este mes.</p>}
+      {verAnterior && <p className="aviso">El mes anterior es sólo para mirar.{usuario.rol === 'admin' && ' Para corregirlo, andá a Revisión.'}</p>}
+      {!verAnterior && planilla?.mes === mes && planilla.cerrado && <p className="aviso">La administración ya cerró este mes.</p>}
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {avisos.length > 0 && (
         <div className="aviso" role="status">
