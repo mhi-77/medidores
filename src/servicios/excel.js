@@ -1,4 +1,5 @@
 import { fechaParaExcel } from './fechas.js'
+import { esMenor, estaCorregida, valorFinal } from './valores.js'
 
 // Las librerías de Excel se cargan sólo al usarlas: los que toman lecturas no las bajan.
 export async function leerFilas(archivo) {
@@ -8,11 +9,13 @@ export async function leerFilas(archivo) {
 
 const numeroOTexto = (valor) => (/^\d+$/.test(valor) ? Number(valor) : valor || null)
 
-const observacion = ({ anterior, enPadron, enRecorrida, lectura }) => [
-  !enPadron ? 'Ya no está en el padrón' : !enRecorrida && 'Fuera de la recorrida',
-  lectura?.observacion,
-  lectura?.sinFoto && `Sin foto: ${lectura.sinFoto}`,
-  lectura && anterior !== null && lectura.valor < anterior && 'Menor que la anterior',
+const observacion = (m) => [
+  !m.enPadron ? 'Ya no está en el padrón' : !m.enRecorrida && 'Fuera de la recorrida',
+  estaCorregida(m) && `Corregida en la planilla (se había cargado ${m.lectura.valor})`,
+  !m.lectura && valorFinal(m) !== null && 'Valor de la planilla, sin lectura en la app',
+  m.lectura?.observacion,
+  m.lectura?.sinFoto && `Sin foto: ${m.lectura.sinFoto}`,
+  esMenor(m) && 'Menor que la anterior',
 ].filter(Boolean).join('. ')
 
 export async function exportarLecturas(mes, medidores) {
@@ -20,7 +23,7 @@ export async function exportarLecturas(mes, medidores) {
   const titulos = ['N° LOTE', 'HILERA', 'Fte a Calle', 'Medidor a Calle', 'N° SOCIO', 'TITULAR', 'LECTURA', 'FECHA', 'OBSERVACIONES']
   const filas = medidores.map((m) => [
     numeroOTexto(m.lote), m.hilera || null, numeroOTexto(m.frenteCalle), numeroOTexto(m.medidorCalle), numeroOTexto(m.socio), m.titular || null,
-    m.lectura?.valor ?? null,
+    valorFinal(m),
     m.lectura ? { value: fechaParaExcel(m.lectura.tomadaEn), type: Date, format: 'dd/mm/yyyy' } : null,
     observacion(m) || null,
   ])
@@ -31,7 +34,7 @@ export async function exportarLecturas(mes, medidores) {
 }
 
 // Una celda por cada lote del padrón, en el orden de la planilla importada y vacía si no hay
-// lectura: así, al pegarla en el Excel de cobros, cada valor cae en su fila.
+// lectura: así, al pegarla en el Excel de cobros, cada valor cae en su fila. Van los corregidos, para no pisar las correcciones del Excel.
 // Cada celda termina en salto de línea, como copia Excel: sin el último, no cuenta la última si está vacía.
 export const columnaParaPegar = (medidores) =>
-  medidores.filter((m) => m.enPadron).map((m) => `${m.lectura?.valor ?? ''}\r\n`).join('')
+  medidores.filter((m) => m.enPadron).map((m) => `${valorFinal(m) ?? ''}\r\n`).join('')

@@ -4,10 +4,11 @@ import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
+import { esMenor, valorFinal } from '../servicios/valores'
+import Valor from '../components/Valor'
 import ElegirPeriodo from './ElegirPeriodo'
 import Lectura from './Lectura'
 
-const esMenor = (m) => m.lectura && m.anterior !== null && m.lectura.valor < m.anterior
 const paraRevisar = (m) => esMenor(m) && !m.lectura.revisada
 
 const FILTROS = {
@@ -94,7 +95,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
     const delPadron = planilla.medidores.filter((m) => m.enPadron)
     try {
       await navigator.clipboard.writeText(columnaParaPegar(delPadron))
-      setCopiado(`Copié ${delPadron.length} celdas, una por lote (${delPadron.filter((m) => m.lectura).length} con lectura). En el Excel de cobros, sin filtros ni filas ocultas, parate en la columna ${columnaDe(mes)} del lote ${delPadron[0].lote} y pegá.`)
+      setCopiado(`Copié ${delPadron.length} celdas, una por lote (${delPadron.filter((m) => valorFinal(m) !== null).length} con valor). En el Excel de cobros, sin filtros ni filas ocultas, parate en la columna ${columnaDe(mes)} del lote ${delPadron[0].lote} y pegá.`)
     } catch {
       setError('El navegador no dejó copiar. Probá de nuevo o usá "Exportar a Excel".')
     }
@@ -160,7 +161,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td>{m.lote}</td>
                     <td>{m.titular}</td>
                     <td className="der">{m.anterior ?? '—'}</td>
-                    <td className="der"><strong>{m.lectura?.valor ?? '—'}</strong></td>
+                    <td className="der"><strong><Valor medidor={m} /></strong></td>
                     <td>{m.lectura && `${fechaHora(m.lectura.tomadaEn)}, ${m.lectura.por}`}</td>
                     <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>

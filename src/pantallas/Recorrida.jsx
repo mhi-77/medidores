@@ -3,6 +3,7 @@ import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
+import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
@@ -225,7 +226,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
               <span className="lote">{m.lote}</span>
               <span className="titular">{m.titular}<small>Hilera {m.hilera || '—'}</small></span>
               <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
-                {m.pendiente?.valor ?? m.lectura?.valor ?? '—'}
+                {m.pendiente ? m.pendiente.valor : m.borrando ? '—' : <Valor medidor={m} />}
                 {m.pendiente && <small>sin enviar</small>}
                 {m.borrando && <small>borrada, sin enviar</small>}
               </span>

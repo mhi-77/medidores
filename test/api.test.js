@@ -235,6 +235,8 @@ test('cerrar no habilita nada; el siguiente se habilita al importar o a mano', a
   assert.equal((await importar('2027-01', 129)).datos.periodos.habilitado, '2027-01')
   assert.equal((await deLote('1', '2027-01')).anterior, 129)
   await cargar('ana', '2027-01', 140)
+  const corregido = await deLote('1', '2026-12')
+  assert.deepEqual([corregido.lectura.valor, corregido.enPlanilla], [130, 129], 'se conservan lo cargado y lo corregido')
 
   assert.equal((await reabrir(MES)).estado, 409, 'no es el último')
   assert.equal((await reabrir('2027-05')).estado, 409, 'nunca se cerró')

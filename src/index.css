@@ -60,6 +60,9 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .titular { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lista small { display: block; color: var(--tenue); font-weight: 400; }
 .valor { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.junto { white-space: nowrap; }
+s { color: var(--tenue); font-weight: 400; }
+td small { display: block; color: var(--tenue); font-weight: 400; }
 .espera, .espera small { color: #92400e; }
 
 .ingreso { max-width: 360px; padding-top: 12vh; }

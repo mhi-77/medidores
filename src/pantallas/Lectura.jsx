@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
+import { estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
@@ -18,7 +19,7 @@ function leerBorrador(mes, lote) {
 export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, onBorrar, onVolver }) {
   const { lote, anterior, lectura, pendiente } = medidor
   const cargada = pendiente ?? lectura
-  const [valor, setValor] = useState(() => leerBorrador(mes, lote) ?? String(cargada?.valor ?? ''))
+  const [valor, setValor] = useState(() => leerBorrador(mes, lote) ?? String(pendiente ? pendiente.valor : valorFinal(medidor) ?? ''))
   const [foto, setFoto] = useState(null)
   const [preparando, setPreparando] = useState(false)
   const [sinFoto, setSinFoto] = useState(false)
@@ -114,6 +115,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         <p className="tenue">{nombreMes(mes)} · Hilera {medidor.hilera || '—'}</p>
         <p className="tenue">Lectura anterior: <strong>{anterior ?? 'sin datos'}</strong></p>
         {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
+        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{lectura.valor}</s> y la administración lo corrigió en su planilla: <strong>{valorFinal(medidor)}</strong></p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
         {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para mirar.</p>}
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}

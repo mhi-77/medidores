@@ -28,10 +28,11 @@ export async function planilla(env, mes) {
          )
        )
        SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.observacion, l.revisada, u.nombre AS por,
-         p.valor AS anterior, p.mes AS anterior_mes
+         p.valor AS anterior, p.mes AS anterior_mes, e.valor AS en_planilla
        FROM medidores m
        LEFT JOIN previos p ON p.lote = m.lote AND p.n = 1
        LEFT JOIN lecturas l ON l.lote = m.lote AND l.mes = ?1
+       LEFT JOIN estados e ON e.lote = m.lote AND e.mes = ?1
        LEFT JOIN usuarios u ON u.id = l.usuario_id
        WHERE m.activo = 1 OR l.lote IS NOT NULL
        ORDER BY m.activo DESC, m.orden`,
@@ -50,6 +51,7 @@ export async function planilla(env, mes) {
       titular: f.titular,
       anterior: f.anterior,
       anteriorMes: f.anterior_mes,
+      enPlanilla: f.en_planilla, // el estado de este mismo mes, si la planilla ya lo trajo
       enPadron: f.activo === 1,
       enRecorrida: (f.recorrida_manual ?? f.en_recorrida) === 1,
       recorridaManual: f.recorrida_manual !== null,
