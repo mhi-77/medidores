@@ -2,7 +2,7 @@ import { openDB } from 'idb'
 
 // IndexedDB: la base de datos del navegador. A diferencia del estado de React, lo que
 // se guarda acá sobrevive a recargas y a que el celular cierre la app.
-//   cola:  lecturas (con su foto) que todavía no llegaron al servidor
+//   cola:  lecturas (con su foto) y borrados que todavía no llegaron al servidor
 //   copia: última planilla y usuario, para poder abrir la app sin señal
 const base = openDB('medidores', 1, {
   upgrade(db) {
@@ -17,6 +17,7 @@ export const borrarCopia = async (nombre) => (await base).delete('copia', nombre
 
 export const claveDe = (usuarioId, mes, lote) => `${usuarioId}|${mes}|${lote}`
 export const leerCola = async (usuarioId) => (await (await base).getAll('cola')).filter((i) => i.usuarioId === usuarioId)
+export const descartar = async (clave) => (await base).delete('cola', clave)
 export const encolar = async (item) => (await base).put('cola', item)
 
 // Cambia o borra un ítem sólo si no se corrigió mientras se estaba enviando.

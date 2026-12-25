@@ -10,6 +10,7 @@ const numeroOTexto = (valor) => (/^\d+$/.test(valor) ? Number(valor) : valor || 
 
 const observacion = ({ anterior, enPadron, enRecorrida, lectura }) => [
   !enPadron ? 'Ya no está en el padrón' : !enRecorrida && 'Fuera de la recorrida',
+  lectura?.observacion,
   lectura?.sinFoto && `Sin foto: ${lectura.sinFoto}`,
   lectura && anterior !== null && lectura.valor < anterior && 'Menor que la anterior',
 ].filter(Boolean).join('. ')

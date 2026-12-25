@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { claveDe, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
+import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { enviarPendientes } from '../servicios/envio'
 import { mesActual, nombreMes, restarMeses } from '../servicios/fechas'
@@ -90,8 +90,11 @@ export default function Recorrida({ usuario, onSinSesion }) {
   const medidores = useMemo(() => {
     const sinEnviar = new Map(cola.filter((i) => i.mes === mes).map((i) => [i.lote, i]))
     return (planilla?.mes === mes ? planilla.medidores : [])
-      .map((m) => ({ ...m, pendiente: sinEnviar.get(m.lote) }))
-      .filter((m) => (m.enPadron && m.enRecorrida) || m.lectura || m.pendiente)
+      .map((m) => {
+        const pendiente = sinEnviar.get(m.lote)
+        return pendiente?.borrar ? { ...m, lectura: null, borrando: true } : { ...m, pendiente }
+      })
+      .filter((m) => (m.enPadron && m.enRecorrida) || m.lectura || m.pendiente || m.borrando)
   }, [planilla, cola, mes])
 
   const elegido = abierto && medidores.find((m) => m.lote === abierto.lote)
@@ -110,24 +113,37 @@ export default function Recorrida({ usuario, onSinSesion }) {
     window.location.assign('#')
   }
 
-  async function guardar({ valor, foto, sinFoto }) {
-    const previo = elegido.pendiente
-    // Si sólo se corrige el número, se conserva la foto o el motivo que esperaba envío.
-    const mismaFoto = !foto && !sinFoto && previo
+  async function agregarACola(cambio) {
     await encolar({
       clave: claveDe(usuario.id, mes, elegido.lote),
       version: crypto.randomUUID(),
       usuarioId: usuario.id,
       mes,
       lote: elegido.lote,
-      valor,
       tomadaEn: Date.now(),
-      foto: mismaFoto ? previo.foto : foto,
-      sinFoto: mismaFoto ? previo.sinFoto : sinFoto,
+      ...cambio,
     })
     setCola(await leerCola(usuario.id))
     volver()
     sincronizar()
+  }
+
+  async function guardar({ valor, foto, sinFoto, observacion }) {
+    const previo = elegido.pendiente
+    // Si sólo se corrige el número, se conserva la foto o el motivo que esperaba envío.
+    const mismaFoto = !foto && !sinFoto && previo
+    await agregarACola({
+      valor,
+      foto: mismaFoto ? previo.foto : foto,
+      sinFoto: mismaFoto ? previo.sinFoto : sinFoto,
+      observacion,
+    })
+  }
+
+  async function descartarCambio(item) {
+    if (!window.confirm(`Se pierde el cambio del lote ${item.lote} que está guardado en este celular. ¿Descartarlo?`)) return
+    await descartar(item.clave)
+    setCola(await leerCola(usuario.id))
   }
 
   if (elegido) {
@@ -138,6 +154,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
         medidor={elegido}
         bloqueado={planilla.cerrado && usuario.rol !== 'admin'}
         onGuardar={guardar}
+        onBorrar={() => agregarACola({ borrar: true })}
         onVolver={volver}
       />
     )
@@ -170,8 +187,10 @@ export default function Recorrida({ usuario, onSinSesion }) {
       )}
       {cola.length > 0 && (
         <div className="aviso" role="status">
-          <p>{cola.length === 1 ? 'Hay 1 lectura guardada en este celular, sin enviar.' : `Hay ${cola.length} lecturas guardadas en este celular, sin enviar.`}</p>
-          {cola.filter((i) => i.error).map((i) => <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error}</p>)}
+          <p>{cola.length === 1 ? 'Hay 1 cambio guardado en este celular, sin enviar.' : `Hay ${cola.length} cambios guardados en este celular, sin enviar.`}</p>
+          {cola.filter((i) => i.error).map((i) => (
+            <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error} <button className="enlace" onClick={() => descartarCambio(i)}>Descartar</button></p>
+          ))}
           <button onClick={sincronizar} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
         </div>
       )}
@@ -193,6 +212,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
               <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente?.valor ?? m.lectura?.valor ?? '—'}
                 {m.pendiente && <small>sin enviar</small>}
+                {m.borrando && <small>borrada, sin enviar</small>}
               </span>
             </button>
           </li>

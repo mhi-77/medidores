@@ -14,6 +14,7 @@ const RUTAS = [
   ['PUT', '/api/fotos/:mes/:lote/:id', 'todos', (c) => lecturas.subirFoto(c.request, c.env, c.usuario, c.partes)],
   ['GET', '/api/fotos/:mes/:lote', 'todos', (c) => lecturas.verFoto(c.env, c.partes)],
   ['PUT', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.guardarLectura(c.request, c.env, c.ctx, c.usuario, c.partes)],
+  ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],
 
   ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.partes)],
   ['PUT', '/api/cierres/:mes', 'admin', (c) => admin.cerrarMes(c.env, c.usuario, c.partes)],

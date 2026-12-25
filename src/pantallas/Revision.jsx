@@ -114,7 +114,7 @@ export default function Revision() {
           </div>
           <div className="tabla">
             <table>
-              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th>Tomada</th><th>Foto</th><th /></tr></thead>
+              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
               <tbody>
                 {lista.filter(FILTROS[filtro][1]).map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
@@ -124,6 +124,7 @@ export default function Revision() {
                     <td className="der"><strong>{m.lectura?.valor ?? '—'}</strong></td>
                     <td>{m.lectura && `${fechaHora(m.lectura.tomadaEn)}, ${m.lectura.por}`}</td>
                     <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.sinFoto}</td>
+                    <td>{m.lectura?.observacion}</td>
                     <td>
                       {paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
                       {esMenor(m) && m.lectura.revisada && 'Revisada'}
@@ -133,7 +134,7 @@ export default function Revision() {
               </tbody>
             </table>
           </div>
-          <p className="tenue">Para corregir un número, abrí el lote en Recorrida.</p>
+          <p className="tenue">Para corregir o borrar una lectura, abrí el lote en Recorrida.</p>
         </>
       )}
     </>

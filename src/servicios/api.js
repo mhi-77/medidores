@@ -37,5 +37,6 @@ export const api = {
   subirFoto: (mes, lote, id, foto) =>
     pedir('PUT', `/api/fotos/${rutaLote(mes, lote)}/${id}`, { cuerpo: foto.datos, tipo: foto.tipo, espera: 90000 }),
   guardarLectura: (mes, lote, datos) => conJson('PUT')(`/api/lecturas/${rutaLote(mes, lote)}`, datos),
+  borrarLectura: (mes, lote, en) => pedir('DELETE', `/api/lecturas/${rutaLote(mes, lote)}?en=${en}`),
   marcarRevisada: (mes, lote) => conJson('POST')(`/api/lecturas/${rutaLote(mes, lote)}/revisada`),
 }

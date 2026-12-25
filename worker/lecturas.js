@@ -16,6 +16,12 @@ async function verificarAbierto(env, mes, usuario) {
   }
 }
 
+// Un cambio guardado sin señal puede llegar después que una lectura más nueva de otra
+// persona: vale la más nueva. Entre los propios vale el último que llega, para no
+// depender de que el reloj del celular esté bien.
+const hayOtraMasNueva = (previa, usuario, tomadaEn) =>
+  Boolean(previa) && previa.usuario_id !== usuario.id && previa.tomada_en > tomadaEn
+
 const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
 
 export async function planilla(env, mes) {
@@ -32,7 +38,7 @@ export async function planilla(env, mes) {
            SELECT lote, mes, valor, 0 FROM lecturas WHERE mes < ?1
          )
        )
-       SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.revisada, u.nombre AS por,
+       SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.observacion, l.revisada, u.nombre AS por,
          p.valor AS anterior, p.mes AS anterior_mes
        FROM medidores m
        LEFT JOIN previos p ON p.lote = m.lote AND p.n = 1
@@ -65,6 +71,7 @@ export async function planilla(env, mes) {
         // Cambia con cada foto nueva, así el navegador no muestra una vieja.
         foto: f.foto && `/api/fotos/${mes}/${encodeURIComponent(f.lote)}?v=${f.foto.split('/').pop()}`,
         sinFoto: f.sin_foto,
+        observacion: f.observacion,
         revisada: f.revisada === 1,
       },
     })),
@@ -115,12 +122,7 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
 
   const previa = await env.DB.prepare('SELECT * FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()
   const tomadaEn = Math.min(Number(datos.tomadaEn) || Date.now(), Date.now())
-  // Una lectura guardada sin señal puede llegar después que otra más nueva de otra
-  // persona: vale la más nueva. Entre las propias vale la última que llega, para no
-  // depender de que el reloj del celular esté bien.
-  if (previa && previa.usuario_id !== usuario.id && previa.tomada_en > tomadaEn) {
-    return json({ ok: true, descartada: true })
-  }
+  if (hayOtraMasNueva(previa, usuario, tomadaEn)) return json({ ok: true, descartada: true })
 
   let foto = null
   let sinFoto = null
@@ -140,15 +142,28 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
 
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto, observacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (lote, mes) DO UPDATE SET
          revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
          valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
-         foto = excluded.foto, sin_foto = excluded.sin_foto`,
-    ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto),
+         foto = excluded.foto, sin_foto = excluded.sin_foto, observacion = excluded.observacion`,
+    ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto, texto(datos.observacion, 300) || null),
     // Si se corrige en la app un mes que ya se había importado, vale esta corrección.
     env.DB.prepare('DELETE FROM estados WHERE lote = ? AND mes = ?').bind(lote, mes),
   ])
   if (previa?.foto && previa.foto !== foto) ctx.waitUntil(env.FOTOS.delete(previa.foto))
+  return json({ ok: true })
+}
+
+export async function borrarLectura(request, env, usuario, [mes, lote]) {
+  validarMes(mes)
+  await verificarAbierto(env, mes, usuario)
+  const pedidoEn = Number(new URL(request.url).searchParams.get('en')) || Date.now()
+  const previa = await env.DB.prepare('SELECT * FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()
+  if (hayOtraMasNueva(previa, usuario, pedidoEn)) return json({ ok: true, descartada: true })
+  await env.DB.prepare('DELETE FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).run()
+  // Se busca por carpeta para borrar también fotos que hayan llegado sin su lectura.
+  const { objects } = await env.FOTOS.list({ prefix: claveFoto(mes, lote, '') })
+  if (objects.length) await env.FOTOS.delete(objects.map((o) => o.key))
   return json({ ok: true })
 }

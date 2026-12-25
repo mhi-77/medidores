@@ -50,7 +50,7 @@ export default function App() {
 
   async function salir() {
     const pendientes = (await leerCola(usuario.id)).length
-    if (pendientes && !window.confirm(`Hay ${pendientes} lecturas sin enviar. Quedan guardadas en este celular y se envían cuando ${usuario.nombre} vuelva a ingresar. ¿Salir igual?`)) return
+    if (pendientes && !window.confirm(`Hay ${pendientes} cambios sin enviar. Quedan guardados en este celular y se envían cuando ${usuario.nombre} vuelva a ingresar. ¿Salir igual?`)) return
     try {
       await api.post('/api/salir')
       pedirIngreso()

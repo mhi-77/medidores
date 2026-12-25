@@ -153,6 +153,35 @@ test('el estado corregido en la planilla le gana a la lectura, y la última corr
   assert.equal((await deLote('1', mes)).anterior, 119)
 })
 
+test('guarda la observación y la quita si se corrige sin ella', async () => {
+  const mes = '2027-03'
+  const ruta = `/api/lecturas/${mes}/1`
+  await pedir('ana', 'PUT', ruta, { valor: 1, sinFoto: 'x', observacion: 'medidor nuevo' })
+  assert.equal((await deLote('1', mes)).lectura.observacion, 'medidor nuevo')
+  await pedir('ana', 'PUT', ruta, { valor: 900 })
+  assert.equal((await deLote('1', mes)).lectura.observacion, null)
+})
+
+test('borrar saca la lectura y la foto, y respeta el cierre y las más nuevas', async () => {
+  const mes = '2027-04'
+  const ruta = `/api/lecturas/${mes}/1`
+  const cargar = async () => {
+    const id = crypto.randomUUID()
+    await pedir('ana', 'PUT', `/api/fotos/${mes}/1/${id}`, new Uint8Array(3), 'image/jpeg')
+    await pedir('ana', 'PUT', ruta, { valor: 10, fotoId: id })
+  }
+  await cargar()
+  assert.equal((await pedir('beto', 'DELETE', `${ruta}?en=${Date.now() - 60000}`)).datos.descartada, true)
+  assert.equal((await pedir('ana', 'DELETE', ruta)).estado, 200)
+  assert.equal((await deLote('1', mes)).lectura, null)
+  assert.equal((await env.FOTOS.list({ prefix: `lecturas/${mes}/` })).objects.length, 0)
+  assert.equal((await pedir('ana', 'DELETE', ruta)).estado, 200, 'reintento')
+  await cargar()
+  await pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
+  assert.equal((await pedir('ana', 'DELETE', ruta)).estado, 409)
+  assert.equal((await pedir('admin', 'DELETE', ruta)).estado, 200)
+})
+
 test('mes cerrado: sólo corrige la administración', async () => {
   await pedir('admin', 'PUT', `/api/cierres/${MES}`, {})
   const ruta = `/api/lecturas/${MES}/1`

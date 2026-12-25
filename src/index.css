@@ -79,3 +79,11 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); 
 .boton-archivo input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
 .previa { display: flex; flex-direction: column; gap: 0.75rem; }
 summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+textarea { font: inherit; width: 100%; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; }
+.borrar { color: #b71c1c; }
+.peligro { background: #b71c1c; border-color: #b71c1c; color: #fff; font-weight: 600; }
+dialog { width: min(420px, calc(100% - 2rem)); border: 0; border-top: 6px solid #b71c1c; border-radius: 12px; padding: 1.25rem; }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog h2 { margin: 0; }
+.comparar { font-size: 1.1rem; }
+.comparar strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
