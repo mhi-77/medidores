@@ -30,14 +30,15 @@ npm run dev       # pantallas, en otra terminal
 
 ## Publicar
 
-La base D1 ya existe y su id está en `wrangler.jsonc`. El espacio de fotos (R2) se crea solo la primera vez.
+Cloudflare está conectado a este repositorio: cada push a la rama configurada (Worker `medidores` > Settings > Builds) compila y publica solo. La base D1 ya existe y su id está en `wrangler.jsonc`; el espacio de fotos (R2) se crea en la primera publicación.
+
+El secreto `CODIGO_INICIAL` se carga en el panel de Cloudflare. La app lo pide una sola vez, para crear el primer usuario de administración.
+
+Las migraciones nuevas de la base no se aplican solas. Antes de publicar un cambio que las necesite:
 
 ```
-npm run deploy
-npx wrangler secret put CODIGO_INICIAL
+npx wrangler d1 migrations apply DB --remote
 ```
-
-`npm run deploy` también aplica las migraciones nuevas de la base. Al abrir la app por primera vez, pide el código inicial para crear el usuario de administración.
 
 ## Datos de socios
 
