@@ -51,7 +51,7 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .periodo { flex: 1; font-size: 1.1rem; }
 .progreso { white-space: nowrap; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
-.filtros button { border-radius: 99px; font-size: 0.9rem; }
+.filtros button { border-radius: 99px; font-size: 0.9rem; min-height: 39.6px; padding-block: 6px; }
 .filtros [aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
 
 .lista { list-style: none; padding: 0; border-top: 1px solid var(--borde); }

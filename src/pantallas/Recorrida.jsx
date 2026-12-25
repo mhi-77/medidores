@@ -39,7 +39,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [enviando, setEnviando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [hilera, setHilera] = useState('')
-  const [soloPendientes, setSoloPendientes] = useState(false)
+  const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
   const altura = useRef(0)
 
   const cargar = useCallback(async () => {
@@ -171,12 +171,13 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     )
   }
 
-  const hechos = medidores.filter((m) => m.lectura || m.pendiente).length
+  const cargado = (m) => Boolean(m.lectura || m.pendiente)
+  const hechos = medidores.filter(cargado).length
   const hileras = [...new Set(medidores.map((m) => m.hilera).filter(Boolean))].sort()
   const buscado = busqueda.trim().toLowerCase()
   const visibles = medidores.filter((m) =>
     (!hilera || m.hilera === hilera)
-    && (!soloPendientes || !(m.lectura || m.pendiente))
+    && (!solo || cargado(m) === (solo === 'cargados'))
     && (!buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)))
 
   return (
@@ -216,7 +217,9 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
         {hileras.length > 1 && ['', ...hileras].map((h) => (
           <button key={h} aria-pressed={hilera === h} onClick={() => setHilera(h)}>{h ? `Hilera ${h}` : 'Todas'}</button>
         ))}
-        <button aria-pressed={soloPendientes} onClick={() => setSoloPendientes(!soloPendientes)}>Sólo pendientes</button>
+        {['cargados', 'pendientes'].map((s) => (
+          <button key={s} aria-pressed={solo === s} onClick={() => setSolo(solo === s ? null : s)}>Sólo {s}</button>
+        ))}
       </div>
 
       <ul className="lista">
