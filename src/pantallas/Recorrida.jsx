@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { enviarPendientes } from '../servicios/envio'
-import { mesActual, nombreMes, restarMeses } from '../servicios/fechas'
+import { nombreMes, restarMeses } from '../servicios/fechas'
 import Lectura from './Lectura'
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
@@ -23,13 +23,14 @@ function useLoteAbierto() {
   return abierto
 }
 
-export default function Recorrida({ usuario, onSinSesion }) {
+export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }) {
   const abierto = useLoteAbierto()
-  const actual = mesActual()
-  const anterior = restarMeses(actual, 1)
-  // Se guarda qué mes se mira, no cuál es: si la app queda abierta y cambia el mes, pasa al nuevo.
-  const [verAnterior, setVerAnterior] = useState(abierto?.mes === anterior)
-  const mes = verAnterior ? anterior : actual
+  const { habilitado, cerrados } = periodos
+  const anterior = restarMeses(habilitado, 1)
+  const [elegidoParaVer, setElegidoParaVer] = useState(null)
+  // Con un lote abierto manda su período: si justo cambia el habilitado, no se cierra la pantalla.
+  const mes = abierto?.mes ?? (elegidoParaVer === anterior ? anterior : habilitado)
+  const soloMirar = mes !== habilitado
   const [planilla, setPlanilla] = useState(null)
   const [cola, setCola] = useState([])
   const [error, setError] = useState('')
@@ -47,22 +48,27 @@ export default function Recorrida({ usuario, onSinSesion }) {
       const nueva = await api.planilla(mes)
       await guardarCopia(`planilla ${mes}`, nueva)
       setPlanilla(nueva)
+      onPeriodos(nueva.periodos)
       setError('')
     } catch (err) {
       if (err instanceof ErrorApi && err.estado === 401) onSinSesion()
       else if (!guardada) setError(mensajeDe(err))
     }
-  }, [mes, onSinSesion])
+  }, [mes, onPeriodos, onSinSesion])
 
-  const sincronizar = useCallback(async () => {
+  // `refrescar` trae la planilla aunque no haya nada para enviar: puede haber cambiado el período.
+  const sincronizar = useCallback(async (refrescar = false) => {
     const pendientes = await leerCola(usuario.id)
     setCola(pendientes)
-    if (!pendientes.length) return
+    if (!pendientes.length) {
+      if (refrescar) await cargar()
+      return
+    }
     setEnviando(true)
     const resultado = await enviarPendientes(usuario.id)
     const quedan = await leerCola(usuario.id)
     // Primero la planilla nueva y después la cola, para que la lectura no "desaparezca" un instante.
-    if (quedan.length < pendientes.length) await cargar()
+    if (refrescar || quedan.length < pendientes.length) await cargar()
     setCola(quedan)
     setEnviando(false)
     if (resultado.avisos.length) setAvisos((previos) => [...previos, ...resultado.avisos])
@@ -75,15 +81,16 @@ export default function Recorrida({ usuario, onSinSesion }) {
   }, [cargar])
 
   useEffect(() => {
-    const alVolver = () => { if (!document.hidden) sincronizar() }
+    const alVolver = () => { if (!document.hidden) sincronizar(true) }
+    const conSenal = () => sincronizar(true)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ídem
     sincronizar()
-    window.addEventListener('online', sincronizar)
+    window.addEventListener('online', conSenal)
     document.addEventListener('visibilitychange', alVolver)
     // El aviso "online" no es confiable con señal débil: además se reintenta cada un minuto.
-    const reloj = setInterval(sincronizar, 60000)
+    const reloj = setInterval(() => sincronizar(), 60000)
     return () => {
-      window.removeEventListener('online', sincronizar)
+      window.removeEventListener('online', conSenal)
       document.removeEventListener('visibilitychange', alVolver)
       clearInterval(reloj)
     }
@@ -100,7 +107,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
       .filter((m) => (m.enPadron && m.enRecorrida) || m.lectura || m.pendiente || m.borrando)
   }, [planilla, cola, mes])
 
-  const elegido = abierto?.mes === mes && medidores.find((m) => m.lote === abierto.lote)
+  const elegido = abierto && medidores.find((m) => m.lote === abierto.lote)
   const loteAbierto = elegido?.lote
 
   useEffect(() => {
@@ -155,7 +162,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
         key={`${mes} ${elegido.lote}`}
         mes={mes}
         medidor={elegido}
-        bloqueado={verAnterior || (planilla.cerrado && usuario.rol !== 'admin')}
+        bloqueado={soloMirar}
         onGuardar={guardar}
         onBorrar={() => agregarACola({ borrar: true })}
         onVolver={volver}
@@ -174,14 +181,18 @@ export default function Recorrida({ usuario, onSinSesion }) {
   return (
     <>
       <div className="fila">
-        <select aria-label="Mes" value={mes} onChange={(e) => setVerAnterior(e.target.value === anterior)}>
-          {[actual, anterior].map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
-        </select>
+        {cerrados.includes(anterior)
+          ? (
+              <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+                <option value={habilitado}>{nombreMes(habilitado)}</option>
+                <option value={anterior}>{nombreMes(anterior)} (sólo mirar)</option>
+              </select>
+            )
+          : <strong className="periodo">{nombreMes(habilitado)}</strong>}
         <strong className="progreso">{hechos} de {medidores.length}</strong>
       </div>
 
-      {verAnterior && <p className="aviso">El mes anterior es sólo para mirar.{usuario.rol === 'admin' && ' Para corregirlo, andá a Revisión.'}</p>}
-      {!verAnterior && planilla?.mes === mes && planilla.cerrado && <p className="aviso">La administración ya cerró este mes.</p>}
+      {soloMirar && <p className="aviso">El período anterior es sólo para mirar.{usuario.rol === 'admin' && ' Para corregirlo, andá a Revisión.'}</p>}
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {avisos.length > 0 && (
         <div className="aviso" role="status">
@@ -195,7 +206,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
           {cola.filter((i) => i.error).map((i) => (
             <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error} <button className="enlace" onClick={() => descartarCambio(i)}>Descartar</button></p>
           ))}
-          <button onClick={sincronizar} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
+          <button onClick={() => sincronizar()} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
         </div>
       )}
 

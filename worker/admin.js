@@ -1,6 +1,6 @@
 import { restarMeses } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson, texto } from './http.js'
-import { validarMes } from './lecturas.js'
+import { leerPeriodos, validarMes } from './periodos.js'
 import { cifrarClave } from './sesion.js'
 
 export async function marcarRevisada(env, [mes, lote]) {
@@ -10,22 +10,12 @@ export async function marcarRevisada(env, [mes, lote]) {
   return json({ ok: true })
 }
 
-export async function cerrarMes(env, usuario, [mes]) {
-  await env.DB.prepare('INSERT OR IGNORE INTO cierres (mes, usuario_id, cerrado_en) VALUES (?, ?, ?)')
-    .bind(validarMes(mes), usuario.id, Date.now()).run()
-  return json({ ok: true })
-}
-
-export async function reabrirMes(env, [mes]) {
-  await env.DB.prepare('DELETE FROM cierres WHERE mes = ?').bind(validarMes(mes)).run()
-  return json({ ok: true })
-}
-
 // Reemplaza el padrón, con el estado de cada medidor antes de la recorrida de `mes`. Los lotes que ya no vienen se desactivan, no se borran,
 // para no perder sus lecturas.
 export async function importarPadron(request, env) {
   const { mes, medidores } = await leerJson(request)
   const mesPrevio = restarMeses(validarMes(mes), 1)
+  if (mes !== (await leerPeriodos(env)).habilitado) throw new ErrorHttp(409, 'Cambió el período habilitado. Recargá la página y volvé a pegar la tabla.')
   if (!Array.isArray(medidores) || !medidores.length || medidores.length > 2000) {
     throw new ErrorHttp(400, 'El padrón está vacío o es demasiado grande.')
   }

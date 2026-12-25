@@ -11,7 +11,7 @@ export default function Login({ primerUso, onIngreso }) {
     setError('')
     try {
       const datos = Object.fromEntries(new FormData(e.target))
-      onIngreso((await api.post(primerUso ? '/api/primer-uso' : '/api/entrar', datos)).usuario)
+      onIngreso(await api.post(primerUso ? '/api/primer-uso' : '/api/entrar', datos))
     } catch (err) {
       setError(mensajeDe(err))
       setEnviando(false)

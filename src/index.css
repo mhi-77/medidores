@@ -45,8 +45,10 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .solapas button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 2px; font-size: 0.9rem; }
 .solapas [aria-current] { border-color: var(--verde); font-weight: 600; }
 
-.fila { display: flex; gap: 0.5rem; align-items: center; }
-.fila > select, .fila > input, .fila > .principal { flex: 1; min-width: 0; }
+.fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fila > select, .fila > input { flex: 1; min-width: 0; }
+.fila > .principal { flex: 1 0 auto; }
+.periodo { flex: 1; font-size: 1.1rem; }
 .progreso { white-space: nowrap; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .filtros button { border-radius: 99px; font-size: 0.9rem; }

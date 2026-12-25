@@ -115,6 +115,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         <p className="tenue">Lectura anterior: <strong>{anterior ?? 'sin datos'}</strong></p>
         {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
+        {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para mirar.</p>}
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
 
         <label>

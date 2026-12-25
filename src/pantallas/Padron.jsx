@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, mensajeDe } from '../servicios/api'
 import { leerFilas } from '../servicios/excel'
-import { mesActual, nombreMes, restarMeses } from '../servicios/fechas'
+import { nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
 
 function Cambios({ titulo, lista, children }) {
@@ -16,8 +16,7 @@ function Cambios({ titulo, lista, children }) {
 
 const conSocio = (m) => `${m.titular || 'sin titular'} (socio ${m.socio || '—'})`
 
-export default function Padron() {
-  const [mes, setMes] = useState(mesActual)
+export default function Padron({ mes }) {
   const [filas, setFilas] = useState(null)
   const [planilla, setPlanilla] = useState(null)
   const [error, setError] = useState('')
@@ -96,12 +95,7 @@ export default function Padron() {
   return (
     <>
       <h1>Padrón</h1>
-      <label>
-        Recorrida de
-        <select value={mes} onChange={(e) => setMes(e.target.value)}>
-          {[mesActual(), restarMeses(mesActual(), -1)].map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
-        </select>
-      </label>
+      <p>Período habilitado: <strong>{nombreMes(mes)}</strong></p>
       <p>Antes de cada recorrida, en el Excel de cobros seleccioná la tabla de estados con la fila de títulos, copiala y pegala acá. La lectura anterior sale de la columna {columnaDe(restarMeses(mes, 1))}.</p>
       <textarea
         className="pegar"

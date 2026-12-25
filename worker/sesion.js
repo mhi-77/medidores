@@ -1,4 +1,5 @@
 import { ErrorHttp, json, leerJson, texto } from './http.js'
+import { leerPeriodos } from './periodos.js'
 
 const DURACION_SESION = 90 * 24 * 60 * 60 * 1000
 const BLOQUEO = 10 * 60 * 1000
@@ -58,7 +59,7 @@ async function abrirSesion(env, usuario) {
     env.DB.prepare('INSERT INTO sesiones (token, usuario_id, vence) VALUES (?, ?, ?)')
       .bind(await sha256(token), usuario.id, ahora + DURACION_SESION),
   ])
-  return json({ usuario: publico(usuario) }, { headers: { 'Set-Cookie': cookie(token, DURACION_SESION / 1000) } })
+  return json({ usuario: publico(usuario), periodos: await leerPeriodos(env) }, { headers: { 'Set-Cookie': cookie(token, DURACION_SESION / 1000) } })
 }
 
 const hayUsuarios = async (env) => Boolean(await env.DB.prepare('SELECT 1 FROM usuarios LIMIT 1').first())

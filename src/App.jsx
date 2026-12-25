@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Login from './components/Login'
+import ElegirPeriodo from './pantallas/ElegirPeriodo'
 import Padron from './pantallas/Padron'
 import Recorrida from './pantallas/Recorrida'
 import Revision from './pantallas/Revision'
@@ -17,14 +18,23 @@ const SECCIONES = [
 export default function App() {
   // undefined: todavía no se sabe; null: hay que ingresar
   const [usuario, setUsuario] = useState(undefined)
+  // { habilitado, cerrados }: qué período se carga y cuáles ya se cerraron
+  const [periodos, setPeriodos] = useState(null)
   const [primerUso, setPrimerUso] = useState(false)
   const [seccion, setSeccion] = useState('recorrida')
 
-  const ingresar = useCallback((nuevo) => {
-    guardarCopia('usuario', nuevo)
-    setPrimerUso(false)
-    setUsuario(nuevo)
+  // Queda guardado: sin señal se usa el último período que se conoció.
+  const actualizarPeriodos = useCallback((nuevos) => {
+    guardarCopia('periodos', nuevos)
+    setPeriodos(nuevos)
   }, [])
+
+  const ingresar = useCallback((datos) => {
+    guardarCopia('usuario', datos.usuario)
+    actualizarPeriodos(datos.periodos)
+    setPrimerUso(false)
+    setUsuario(datos.usuario)
+  }, [actualizarPeriodos])
 
   const pedirIngreso = useCallback(() => {
     borrarCopia('usuario')
@@ -34,10 +44,11 @@ export default function App() {
   useEffect(() => {
     async function iniciar() {
       // Primero lo guardado, para abrir al instante aunque no haya señal.
-      const guardado = await leerCopia('usuario')
+      const [guardado, periodosGuardados] = await Promise.all([leerCopia('usuario'), leerCopia('periodos')])
+      if (periodosGuardados) setPeriodos(periodosGuardados)
       if (guardado) setUsuario(guardado)
       try {
-        ingresar((await api.get('/api/yo')).usuario)
+        ingresar(await api.get('/api/yo'))
       } catch (error) {
         if (error instanceof ErrorApi && error.estado === 401) {
           setPrimerUso(Boolean(error.datos?.primerUso))
@@ -63,6 +74,21 @@ export default function App() {
   if (!usuario) return <Login primerUso={primerUso} onIngreso={ingresar} />
 
   const esAdmin = usuario.rol === 'admin'
+  const conPeriodo = { usuario, periodos, onPeriodos: actualizarPeriodos }
+
+  function pantalla() {
+    if (esAdmin && seccion === 'usuarios') return <Usuarios actual={usuario} />
+    if (!periodos) return <p className="centrado tenue">Falta recibir el período a cargar. Abrí la app con señal.</p>
+    if (!periodos.habilitado) {
+      return esAdmin
+        ? <ElegirPeriodo onPeriodos={actualizarPeriodos} />
+        : <p className="centrado tenue">La administración todavía no habilitó un período. Cuando lo haga, recargá la página.</p>
+    }
+    if (esAdmin && seccion === 'revision') return <Revision {...conPeriodo} />
+    if (esAdmin && seccion === 'padron') return <Padron key={periodos.habilitado} mes={periodos.habilitado} />
+    return <Recorrida key={usuario.id} {...conPeriodo} onSinSesion={pedirIngreso} />
+  }
+
   return (
     <>
       <header className="barra">
@@ -77,12 +103,7 @@ export default function App() {
           ))}
         </nav>
       )}
-      <main>
-        {seccion === 'recorrida' && <Recorrida key={usuario.id} usuario={usuario} onSinSesion={pedirIngreso} />}
-        {esAdmin && seccion === 'revision' && <Revision usuario={usuario} />}
-        {esAdmin && seccion === 'padron' && <Padron />}
-        {esAdmin && seccion === 'usuarios' && <Usuarios actual={usuario} />}
-      </main>
+      <main>{pantalla()}</main>
     </>
   )
 }

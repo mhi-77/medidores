@@ -1,6 +1,7 @@
 import * as admin from './admin.js'
 import { ErrorHttp, json } from './http.js'
 import * as lecturas from './lecturas.js'
+import * as periodos from './periodos.js'
 import * as sesion from './sesion.js'
 
 // [método, ruta, acceso, función]. Cada ":x" de la ruta llega, en orden, en `partes`.
@@ -9,7 +10,7 @@ const RUTAS = [
   ['POST', '/api/salir', 'publico', (c) => sesion.salir(c.request, c.env)],
   ['POST', '/api/primer-uso', 'publico', (c) => sesion.primerUso(c.request, c.env)],
 
-  ['GET', '/api/yo', 'todos', (c) => json({ usuario: c.usuario })],
+  ['GET', '/api/yo', 'todos', async (c) => json({ usuario: c.usuario, periodos: await periodos.leerPeriodos(c.env) })],
   ['GET', '/api/planilla/:mes', 'todos', (c) => lecturas.planilla(c.env, c.partes[0])],
   ['PUT', '/api/fotos/:mes/:lote/:id', 'todos', (c) => lecturas.subirFoto(c.request, c.env, c.usuario, c.partes)],
   ['GET', '/api/fotos/:mes/:lote', 'todos', (c) => lecturas.verFoto(c.env, c.partes)],
@@ -17,8 +18,9 @@ const RUTAS = [
   ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],
 
   ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.partes)],
-  ['PUT', '/api/cierres/:mes', 'admin', (c) => admin.cerrarMes(c.env, c.usuario, c.partes)],
-  ['DELETE', '/api/cierres/:mes', 'admin', (c) => admin.reabrirMes(c.env, c.partes)],
+  ['PUT', '/api/periodo', 'admin', (c) => periodos.elegirPeriodo(c.request, c.env)],
+  ['PUT', '/api/cierres/:mes', 'admin', (c) => periodos.cerrarPeriodo(c.env, c.usuario, c.partes)],
+  ['DELETE', '/api/cierres/:mes', 'admin', (c) => periodos.reabrirPeriodo(c.env, c.partes)],
   ['PUT', '/api/padron', 'admin', (c) => admin.importarPadron(c.request, c.env)],
   ['PATCH', '/api/padron/:lote', 'admin', (c) => admin.cambiarRecorrida(c.request, c.env, c.partes)],
   ['GET', '/api/usuarios', 'admin', (c) => admin.listarUsuarios(c.env)],

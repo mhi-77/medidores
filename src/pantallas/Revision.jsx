@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { claveDe, descartar } from '../servicios/almacen'
 import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
-import { fechaHora, mesActual, nombreMes, restarMeses } from '../servicios/fechas'
+import { fechaHora, nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
+import ElegirPeriodo from './ElegirPeriodo'
 import Lectura from './Lectura'
 
 const esMenor = (m) => m.lectura && m.anterior !== null && m.lectura.valor < m.anterior
@@ -16,8 +17,12 @@ const FILTROS = {
   sinFoto: ['Sin foto', (m) => m.lectura?.sinFoto],
 }
 
-export default function Revision({ usuario }) {
-  const [mes, setMes] = useState(mesActual)
+export default function Revision({ usuario, periodos, onPeriodos }) {
+  const { habilitado, cerrados } = periodos
+  const [elegidoParaVer, setElegidoParaVer] = useState(null)
+  const mes = elegidoParaVer ?? habilitado
+  const cerrado = mes !== habilitado
+  const [cambiandoPeriodo, setCambiandoPeriodo] = useState(false)
   const [planilla, setPlanilla] = useState(null)
   const [filtro, setFiltro] = useState('todas')
   const [error, setError] = useState('')
@@ -28,12 +33,14 @@ export default function Revision({ usuario }) {
   const cargar = useCallback(async () => {
     try {
       setCopiado('')
-      setPlanilla(await api.planilla(mes))
+      const nueva = await api.planilla(mes)
+      setPlanilla(nueva)
+      onPeriodos(nueva.periodos)
       setError('')
     } catch (err) {
       setError(mensajeDe(err))
     }
-  }, [mes])
+  }, [mes, onPeriodos])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sólo cambia el estado cuando responde el servidor
@@ -95,8 +102,18 @@ export default function Revision({ usuario }) {
 
   function cerrar() {
     const detalle = faltan ? `Faltan ${faltan} lecturas. ` : ''
-    if (window.confirm(`${detalle}Después de cerrar ${nombreMes(mes)}, sólo la administración puede cargar o corregir. Lo podés reabrir. ¿Cerrar?`)) {
-      hacer(() => api.put(`/api/cierres/${mes}`))
+    if (window.confirm(`${detalle}Se cierra ${nombreMes(mes)} y se habilita ${nombreMes(restarMeses(mes, -1))}. Las lecturas que estén sin enviar en algún celular ya no van a entrar. ¿Cerrar?`)) {
+      hacer(async () => {
+        const res = await api.put(`/api/cierres/${mes}`)
+        setElegidoParaVer(mes) // se queda en el que se cerró, para copiar las lecturas
+        onPeriodos(res.periodos)
+      })
+    }
+  }
+
+  function reabrir() {
+    if (window.confirm(`${nombreMes(mes)} vuelve a ser el período habilitado. Lo que ya se haya cargado en ${nombreMes(habilitado)} se conserva, pero no se puede cargar ahí hasta volver a cerrar. ¿Reabrir?`)) {
+      hacer(async () => onPeriodos((await api.borrar(`/api/cierres/${mes}`)).periodos))
     }
   }
 
@@ -105,11 +122,13 @@ export default function Revision({ usuario }) {
     return <Lectura key={`${mes} ${abierto}`} mes={mes} medidor={elegido} onGuardar={guardar} onBorrar={borrar} onVolver={() => setAbierto(null)} />
   }
 
+  if (cambiandoPeriodo) return <ElegirPeriodo onPeriodos={onPeriodos} onCancelar={() => setCambiandoPeriodo(false)} />
+
   return (
     <>
       <div className="fila">
-        <select aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)}>
-          {Array.from({ length: 24 }, (_, i) => restarMeses(mesActual(), i)).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
+        <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+          {[habilitado, ...cerrados].map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
         </select>
         <button onClick={cargar}>Actualizar</button>
       </div>
@@ -117,14 +136,14 @@ export default function Revision({ usuario }) {
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
       {lista && (
         <>
-          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {planilla.cerrado ? 'Mes cerrado.' : 'Mes abierto.'}</p>
+          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado. Ahora se carga ${nombreMes(habilitado)}.`}</p>
           <div className="fila">
             <button className="principal" onClick={copiar} disabled={!lista.length}>Copiar lecturas</button>
             <button onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
-            {planilla.cerrado
-              ? <button disabled={ocupado} onClick={() => hacer(() => api.borrar(`/api/cierres/${mes}`))}>Reabrir el mes</button>
-              : <button disabled={ocupado} onClick={cerrar}>Cerrar el mes</button>}
+            {!cerrado && <button disabled={ocupado} onClick={cerrar}>Cerrar el período</button>}
+            {mes === restarMeses(habilitado, 1) && <button disabled={ocupado} onClick={reabrir}>Reabrir el período</button>}
           </div>
+          {!cerrados.length && planilla.medidores.every((m) => !m.lectura) && <button className="enlace" onClick={() => setCambiandoPeriodo(true)}>Cambiar el período habilitado</button>}
           {copiado && (
             <div className="aviso bueno" role="status">
               <p>{copiado}</p>

@@ -1,20 +1,9 @@
 import { ErrorHttp, json, leerJson, texto } from './http.js'
+import { leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 
 const MAX_FOTO = 15 * 1024 * 1024
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
-
-export function validarMes(mes) {
-  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(mes ?? '')) throw new ErrorHttp(400, 'El mes no es válido.')
-  return mes
-}
-
-async function verificarAbierto(env, mes, usuario) {
-  if (usuario.rol === 'admin') return
-  if (await env.DB.prepare('SELECT 1 FROM cierres WHERE mes = ?').bind(mes).first()) {
-    throw new ErrorHttp(409, 'La administración ya cerró este mes.')
-  }
-}
 
 // Un cambio guardado sin señal puede llegar después que una lectura más nueva de otra
 // persona: vale la más nueva. Entre los propios vale el último que llega, para no
@@ -26,7 +15,7 @@ const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
 
 export async function planilla(env, mes) {
   validarMes(mes)
-  const [medidores, cierre] = await env.DB.batch([
+  const [medidores, periodos] = await Promise.all([
     env.DB.prepare(
       // previos: el último estado antes de este mes. Si para el mismo mes hay uno de la
       // planilla y otro de la app, vale el de la planilla.
@@ -46,12 +35,12 @@ export async function planilla(env, mes) {
        LEFT JOIN usuarios u ON u.id = l.usuario_id
        WHERE m.activo = 1 OR l.lote IS NOT NULL
        ORDER BY m.activo DESC, m.orden`,
-    ).bind(mes),
-    env.DB.prepare('SELECT 1 FROM cierres WHERE mes = ?').bind(mes),
+    ).bind(mes).all(),
+    leerPeriodos(env),
   ])
   return json({
     mes,
-    cerrado: cierre.results.length > 0,
+    periodos,
     medidores: medidores.results.map((f) => ({
       lote: f.lote,
       hilera: f.hilera,
@@ -85,7 +74,7 @@ export async function subirFoto(request, env, usuario, [mes, lote, id]) {
   if (!TIPOS_FOTO.includes(tipo)) throw new ErrorHttp(415, 'El archivo no es una foto.')
   const largo = Number(request.headers.get('Content-Length'))
   if (!largo || largo > MAX_FOTO) throw new ErrorHttp(413, 'La foto es demasiado grande.')
-  await verificarAbierto(env, mes, usuario)
+  await verificarCarga(env, mes, usuario)
   if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
     throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
   }
@@ -115,7 +104,7 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
   if (!Number.isInteger(valor) || valor < 0 || valor > 99999999) {
     throw new ErrorHttp(400, 'La lectura tiene que ser un número entero.')
   }
-  await verificarAbierto(env, mes, usuario)
+  await verificarCarga(env, mes, usuario)
   if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
     throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
   }
@@ -157,7 +146,7 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
 
 export async function borrarLectura(request, env, usuario, [mes, lote]) {
   validarMes(mes)
-  await verificarAbierto(env, mes, usuario)
+  await verificarCarga(env, mes, usuario)
   const pedidoEn = Number(new URL(request.url).searchParams.get('en')) || Date.now()
   const previa = await env.DB.prepare('SELECT * FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()
   if (hayOtraMasNueva(previa, usuario, pedidoEn)) return json({ ok: true, descartada: true })
