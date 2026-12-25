@@ -1,16 +1,44 @@
-# React + Vite
+# Lectura de Medidores
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+App web para tomar las lecturas de los medidores de luz del club. Se carga el número a mano y la foto queda como respaldo.
 
-Currently, two official plugins are available:
+- **Quienes toman lecturas** recorren los lotes desde el celular. Sin señal, las lecturas y fotos quedan guardadas en el celular y se envían solas cuando vuelve.
+- **La administración** importa el padrón desde Excel, revisa lecturas y fotos, cierra el mes, crea usuarios y exporta un Excel con el valor de cada medidor.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Cómo está armada
 
-## React Compiler
+Todo corre en un solo Worker de Cloudflare:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Carpeta | Qué hay |
+| --- | --- |
+| `src/` | Pantallas en React. `servicios/almacen.js` y `servicios/envio.js` manejan lo que espera señal |
+| `public/sw.js` | Service worker: guarda la app en el celular para que abra sin señal |
+| `worker/` | API: usuarios, lecturas, fotos y administración |
+| `migrations/` | Tablas de la base de datos (D1). Las fotos van a R2 |
 
-## Expanding the ESLint configuration
+## Probar en la computadora
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Crear un archivo `.dev.vars` con `CODIGO_INICIAL=algo` (no se sube a GitHub) y después:
+
+```
+npm install
+npm run dev:api   # API con base y fotos locales
+npm run dev       # pantallas, en otra terminal
+```
+
+`npm test` corre las pruebas de la API y `npm run lint` revisa el código.
+
+## Publicar
+
+La primera vez hay que activar R2 en el panel de Cloudflare. Después:
+
+```
+npm run deploy
+npx wrangler secret put CODIGO_INICIAL
+```
+
+La primera publicación crea la base y el espacio de fotos, y anota el id de la base en `wrangler.jsonc`: hay que subir ese cambio. Al abrir la app por primera vez, pide el código inicial para crear el usuario de administración.
+
+## Datos de socios
+
+El padrón tiene datos personales. No se sube al repositorio (los `.xlsx` están ignorados) y las pruebas usan nombres inventados.

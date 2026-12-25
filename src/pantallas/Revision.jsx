@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, mensajeDe } from '../servicios/api'
+import { exportarLecturas } from '../servicios/excel'
+import { fechaHora, mesActual, nombreMes, restarMeses } from '../servicios/fechas'
+
+const esMenor = (m) => m.lectura && m.anterior !== null && m.lectura.valor < m.anterior
+const paraRevisar = (m) => esMenor(m) && !m.lectura.revisada
+
+const FILTROS = {
+  todas: ['Todos', () => true],
+  revisar: ['Para revisar', paraRevisar],
+  faltan: ['Sin lectura', (m) => !m.lectura],
+  sinFoto: ['Sin foto', (m) => m.lectura?.sinFoto],
+}
+
+export default function Revision() {
+  const [mes, setMes] = useState(mesActual)
+  const [planilla, setPlanilla] = useState(null)
+  const [filtro, setFiltro] = useState('todas')
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  const cargar = useCallback(async () => {
+    try {
+      setPlanilla(await api.planilla(mes))
+      setError('')
+    } catch (err) {
+      setError(mensajeDe(err))
+    }
+  }, [mes])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sólo cambia el estado cuando responde el servidor
+    cargar()
+  }, [cargar])
+
+  async function hacer(accion) {
+    setOcupado(true)
+    setError('')
+    try {
+      await accion()
+      await cargar()
+    } catch (err) {
+      setError(mensajeDe(err))
+    }
+    setOcupado(false)
+  }
+
+  async function exportar() {
+    setError('')
+    try {
+      await exportarLecturas(mes, planilla.medidores)
+    } catch (err) {
+      console.error(err)
+      setError('No se pudo generar el Excel. Recargá la página y probá de nuevo.')
+    }
+  }
+
+  const lista = planilla?.mes === mes ? planilla.medidores.filter((m) => m.enRecorrida || m.lectura) : null
+  const faltan = lista?.filter(FILTROS.faltan[1]).length
+
+  function cerrar() {
+    const detalle = faltan ? `Faltan ${faltan} lecturas. ` : ''
+    if (window.confirm(`${detalle}Después de cerrar ${nombreMes(mes)}, sólo la administración puede cargar o corregir. Lo podés reabrir. ¿Cerrar?`)) {
+      hacer(() => api.put(`/api/cierres/${mes}`))
+    }
+  }
+
+  return (
+    <>
+      <div className="fila">
+        <select aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)}>
+          {Array.from({ length: 24 }, (_, i) => restarMeses(mesActual(), i)).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
+        </select>
+        <button onClick={cargar}>Actualizar</button>
+      </div>
+      {error && <p className="aviso malo" role="alert">{error}</p>}
+      {!lista && !error && <p className="centrado tenue">Cargando…</p>}
+      {lista && (
+        <>
+          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {planilla.cerrado ? 'Mes cerrado.' : 'Mes abierto.'}</p>
+          <div className="fila">
+            <button className="principal" onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
+            {planilla.cerrado
+              ? <button disabled={ocupado} onClick={() => hacer(() => api.borrar(`/api/cierres/${mes}`))}>Reabrir el mes</button>
+              : <button disabled={ocupado} onClick={cerrar}>Cerrar el mes</button>}
+          </div>
+          <div className="filtros">
+            {Object.entries(FILTROS).map(([id, [nombre, cumple]]) => (
+              <button key={id} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{nombre} ({lista.filter(cumple).length})</button>
+            ))}
+          </div>
+          <div className="tabla">
+            <table>
+              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th>Tomada</th><th>Foto</th><th /></tr></thead>
+              <tbody>
+                {lista.filter(FILTROS[filtro][1]).map((m) => (
+                  <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
+                    <td>{m.lote}</td>
+                    <td>{m.titular}</td>
+                    <td className="der">{m.anterior ?? '—'}</td>
+                    <td className="der"><strong>{m.lectura?.valor ?? '—'}</strong></td>
+                    <td>{m.lectura && `${fechaHora(m.lectura.tomadaEn)}, ${m.lectura.por}`}</td>
+                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.sinFoto}</td>
+                    <td>
+                      {paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
+                      {esMenor(m) && m.lectura.revisada && 'Revisada'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="tenue">Para corregir un número, abrí el lote en Recorrida.</p>
+        </>
+      )}
+    </>
+  )
+}

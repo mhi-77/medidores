@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare
+.wrangler
+.dev.vars
+
+# Padrones y exportaciones: tienen datos de socios
+*.xlsx

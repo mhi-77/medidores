@@ -1,0 +1,139 @@
+import { ErrorHttp, json, leerJson, texto } from './http.js'
+
+const MAX_FOTO = 15 * 1024 * 1024
+const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+
+export function validarMes(mes) {
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(mes ?? '')) throw new ErrorHttp(400, 'El mes no es válido.')
+  return mes
+}
+
+async function verificarAbierto(env, mes, usuario) {
+  if (usuario.rol === 'admin') return
+  if (await env.DB.prepare('SELECT 1 FROM cierres WHERE mes = ?').bind(mes).first()) {
+    throw new ErrorHttp(409, 'La administración ya cerró este mes.')
+  }
+}
+
+const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
+
+export async function planilla(env, mes) {
+  validarMes(mes)
+  const [medidores, cierre] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.revisada, u.nombre AS por,
+         COALESCE(
+           (SELECT p.valor FROM lecturas p WHERE p.lote = m.lote AND p.mes < ?1 ORDER BY p.mes DESC LIMIT 1),
+           m.anterior_inicial
+         ) AS anterior
+       FROM medidores m
+       LEFT JOIN lecturas l ON l.lote = m.lote AND l.mes = ?1
+       LEFT JOIN usuarios u ON u.id = l.usuario_id
+       WHERE m.activo = 1 OR l.lote IS NOT NULL
+       ORDER BY m.orden`,
+    ).bind(mes),
+    env.DB.prepare('SELECT 1 FROM cierres WHERE mes = ?').bind(mes),
+  ])
+  return json({
+    mes,
+    cerrado: cierre.results.length > 0,
+    medidores: medidores.results.map((f) => ({
+      lote: f.lote,
+      hilera: f.hilera,
+      frenteCalle: f.frente_calle,
+      medidorCalle: f.medidor_calle,
+      socio: f.socio,
+      titular: f.titular,
+      anterior: f.anterior,
+      enRecorrida: f.en_recorrida === 1,
+      lectura: f.valor === null ? null : {
+        valor: f.valor,
+        tomadaEn: f.tomada_en,
+        por: f.por,
+        // Cambia con cada foto nueva, así el navegador no muestra una vieja.
+        foto: f.foto && `/api/fotos/${mes}/${encodeURIComponent(f.lote)}?v=${f.foto.split('/').pop()}`,
+        sinFoto: f.sin_foto,
+        revisada: f.revisada === 1,
+      },
+    })),
+  })
+}
+
+export async function subirFoto(request, env, usuario, [mes, lote, id]) {
+  validarMes(mes)
+  if (!UUID.test(id)) throw new ErrorHttp(400, 'La foto no es válida.')
+  const tipo = request.headers.get('Content-Type')
+  if (!TIPOS_FOTO.includes(tipo)) throw new ErrorHttp(415, 'El archivo no es una foto.')
+  const largo = Number(request.headers.get('Content-Length'))
+  if (!largo || largo > MAX_FOTO) throw new ErrorHttp(413, 'La foto es demasiado grande.')
+  await verificarAbierto(env, mes, usuario)
+  if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
+    throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  }
+  await env.FOTOS.put(claveFoto(mes, lote, id), await request.arrayBuffer(), {
+    httpMetadata: { contentType: tipo },
+  })
+  return json({ ok: true })
+}
+
+export async function verFoto(env, [mes, lote]) {
+  const fila = await env.DB.prepare('SELECT foto FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, validarMes(mes)).first()
+  const foto = fila?.foto && await env.FOTOS.get(fila.foto)
+  if (!foto) throw new ErrorHttp(404, 'No hay foto de esta lectura.')
+  return new Response(foto.body, {
+    headers: {
+      'Content-Type': foto.httpMetadata.contentType,
+      'Cache-Control': 'private, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
+export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
+  validarMes(mes)
+  const datos = await leerJson(request)
+  const { valor, fotoId } = datos
+  if (!Number.isInteger(valor) || valor < 0 || valor > 99999999) {
+    throw new ErrorHttp(400, 'La lectura tiene que ser un número entero.')
+  }
+  await verificarAbierto(env, mes, usuario)
+  if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
+    throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  }
+
+  const previa = await env.DB.prepare('SELECT * FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()
+  const tomadaEn = Math.min(Number(datos.tomadaEn) || Date.now(), Date.now())
+  // Una lectura guardada sin señal puede llegar después que otra más nueva de otra
+  // persona: vale la más nueva. Entre las propias vale la última que llega, para no
+  // depender de que el reloj del celular esté bien.
+  if (previa && previa.usuario_id !== usuario.id && previa.tomada_en > tomadaEn) {
+    return json({ ok: true, descartada: true })
+  }
+
+  let foto = null
+  let sinFoto = null
+  if (fotoId) {
+    if (!UUID.test(fotoId)) throw new ErrorHttp(400, 'La foto no es válida.')
+    foto = claveFoto(mes, lote, fotoId)
+    if (!await env.FOTOS.head(foto)) throw new ErrorHttp(400, 'La foto no llegó. Volvé a enviar la lectura.')
+  } else if (texto(datos.sinFoto)) {
+    sinFoto = texto(datos.sinFoto)
+  } else if (previa) {
+    // Corrección del número solamente: queda la foto (o el motivo) que ya estaba.
+    foto = previa.foto
+    sinFoto = previa.sin_foto
+  } else {
+    throw new ErrorHttp(400, 'Falta la foto o el motivo por el que no se pudo sacar.')
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (lote, mes) DO UPDATE SET
+       revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
+       valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
+       foto = excluded.foto, sin_foto = excluded.sin_foto`,
+  ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto).run()
+  if (previa?.foto && previa.foto !== foto) ctx.waitUntil(env.FOTOS.delete(previa.foto))
+  return json({ ok: true })
+}

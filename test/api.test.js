@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { after, before, test } from 'node:test'
+import { getPlatformProxy } from 'wrangler'
+import worker from '../worker/index.js'
+
+// Corre el Worker contra una D1 y un R2 locales, en memoria. No toca Cloudflare.
+let plataforma
+let env
+const sesiones = {}
+const MES = '2026-11'
+
+async function pedir(quien, metodo, ruta, cuerpo, tipo = 'application/json') {
+  const headers = { Cookie: sesiones[quien] ?? '' }
+  if (cuerpo !== undefined) {
+    headers['Content-Type'] = tipo
+    if (tipo === 'application/json') cuerpo = JSON.stringify(cuerpo)
+    headers['Content-Length'] = String(cuerpo.length)
+  }
+  const esperas = []
+  const res = await worker.fetch(
+    new Request(`https://medidores.test${ruta}`, { method: metodo, headers, body: cuerpo }),
+    env, { waitUntil: (p) => esperas.push(p) },
+  )
+  await Promise.all(esperas)
+  const cookie = res.headers.get('Set-Cookie')
+  if (cookie) sesiones[quien] = cookie.split(';')[0]
+  return { estado: res.status, datos: res.headers.get('Content-Type').includes('json') ? await res.json() : await res.arrayBuffer() }
+}
+
+const deLote = async (lote, mes = MES) =>
+  (await pedir('admin', 'GET', `/api/planilla/${mes}`)).datos.medidores.find((m) => m.lote === lote)
+
+before(async () => {
+  plataforma = await getPlatformProxy({ persist: false })
+  env = { ...plataforma.env, CODIGO_INICIAL: 'codigo-de-prueba' }
+  const sql = readFileSync(new URL('../migrations/0001_inicial.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '')
+  await env.DB.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => env.DB.prepare(s)))
+})
+after(() => plataforma.dispose())
+
+test('primer uso: exige el código y sólo funciona una vez', async () => {
+  assert.equal((await pedir('nadie', 'GET', '/api/yo')).datos.primerUso, true)
+  const datos = { usuario: 'admin', nombre: 'Admin', clave: 'secreta1' }
+  assert.equal((await pedir('nadie', 'POST', '/api/primer-uso', { ...datos, codigo: 'otro' })).estado, 403)
+  assert.equal((await pedir('admin', 'POST', '/api/primer-uso', { ...datos, codigo: 'codigo-de-prueba' })).estado, 200)
+  assert.equal((await pedir('nadie', 'POST', '/api/primer-uso', { ...datos, usuario: 'b', codigo: 'codigo-de-prueba' })).estado, 409)
+})
+
+test('usuarios y permisos', async () => {
+  for (const u of ['ana', 'beto']) {
+    assert.equal((await pedir('admin', 'POST', '/api/usuarios', { usuario: u, nombre: u, rol: 'lector', clave: 'lectura1' })).estado, 200)
+    assert.equal((await pedir(u, 'POST', '/api/entrar', { usuario: u.toUpperCase(), clave: 'lectura1' })).estado, 200)
+  }
+  for (const [metodo, ruta] of [['PUT', '/api/padron'], ['GET', '/api/usuarios'], ['PUT', `/api/cierres/${MES}`]]) {
+    assert.equal((await pedir('ana', metodo, ruta, metodo === 'GET' ? undefined : {})).estado, 403)
+  }
+  assert.equal((await pedir('nadie', 'GET', `/api/planilla/${MES}`)).estado, 401)
+  assert.equal((await pedir('admin', 'PATCH', '/api/usuarios/1', { activo: false })).estado, 400)
+})
+
+test('frena a quien prueba contraseñas', async () => {
+  for (let i = 0; i < 5; i++) assert.equal((await pedir('x', 'POST', '/api/entrar', { usuario: 'beto', clave: 'mal' })).estado, 403)
+  assert.equal((await pedir('x', 'POST', '/api/entrar', { usuario: 'beto', clave: 'lectura1' })).estado, 429)
+})
+
+test('padrón: importa, rechaza repetidos y conserva lo que sale', async () => {
+  const medidores = [
+    { lote: '1', hilera: 'A', socio: '10', titular: 'Socio Uno', anterior: 100 },
+    { lote: '129 A', hilera: 'C', socio: 'x', titular: 'Socio Dos' },
+    { lote: '129 B', hilera: 'C', socio: '0', titular: 'Socio Tres' },
+  ]
+  assert.equal((await pedir('admin', 'PUT', '/api/padron', { medidores: [...medidores, medidores[0]] })).estado, 400)
+  assert.equal((await pedir('admin', 'PUT', '/api/padron', { medidores })).estado, 200)
+  const { datos } = await pedir('ana', 'GET', `/api/planilla/${MES}`)
+  assert.deepEqual(datos.medidores.map((m) => [m.lote, m.anterior]), [['1', 100], ['129 A', null], ['129 B', null]])
+  await pedir('admin', 'PUT', '/api/padron', { medidores: medidores.slice(0, 2) })
+  assert.equal(await deLote('129 B'), undefined)
+  // Sin lectura anterior en el Excel, se conserva la que había.
+  await pedir('admin', 'PUT', '/api/padron', { medidores: medidores.map((m) => ({ ...m, anterior: undefined })) })
+  assert.equal((await deLote('1')).anterior, 100)
+})
+
+test('el 0 en "Medidor a Calle" saca al lote de la recorrida, y se puede activar', async () => {
+  const { datos } = await pedir('admin', 'GET', `/api/planilla/${MES}`)
+  const medidores = [...datos.medidores, { lote: '200', medidorCalle: '0', titular: 'Terreno' }]
+  await pedir('admin', 'PUT', '/api/padron', { medidores })
+  assert.equal((await deLote('200')).enRecorrida, false)
+  assert.equal((await deLote('1')).enRecorrida, true)
+  await pedir('admin', 'PATCH', '/api/padron/200', { enRecorrida: true })
+  await pedir('admin', 'PUT', '/api/padron', { medidores })
+  assert.equal((await deLote('200')).enRecorrida, true, 'reimportar no deshace lo elegido a mano')
+})
+
+test('lectura con foto, corrección y reemplazo de la foto', async () => {
+  const ruta = `/api/lecturas/${MES}/129%20A`
+  const [foto, otra] = [crypto.randomUUID(), crypto.randomUUID()]
+  const subir = (id) => pedir('ana', 'PUT', `/api/fotos/${MES}/129%20A/${id}`, new Uint8Array([1, 2, 3]), 'image/jpeg')
+
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 50 })).estado, 400, 'sin foto ni motivo')
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 50, fotoId: foto })).estado, 400, 'la foto no llegó')
+  assert.equal((await subir(foto)).estado, 200)
+  assert.equal((await subir(foto)).estado, 200, 'reintento')
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 50, fotoId: foto })).estado, 200)
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 55 })).estado, 200, 'corrige sólo el número')
+
+  const lectura = (await deLote('129 A')).lectura
+  assert.equal(lectura.valor, 55)
+  assert.equal((await pedir('ana', 'GET', lectura.foto)).datos.byteLength, 3)
+
+  await subir(otra)
+  await pedir('ana', 'PUT', ruta, { valor: 55, fotoId: otra })
+  assert.equal((await env.FOTOS.list()).objects.length, 1, 'borra la foto reemplazada')
+  assert.equal((await pedir('ana', 'PUT', `/api/fotos/${MES}/1/${foto}`, new Uint8Array(3), 'text/html')).estado, 415)
+})
+
+test('una lectura atrasada de otra persona no pisa a la más nueva', async () => {
+  const ruta = `/api/lecturas/${MES}/1`
+  const ahora = Date.now()
+  await pedir('ana', 'PUT', ruta, { valor: 120, sinFoto: 'tapa trabada', tomadaEn: ahora - 1000 })
+  const tarde = await pedir('beto', 'PUT', ruta, { valor: 110, sinFoto: 'lluvia', tomadaEn: ahora - 5000 })
+  assert.equal(tarde.datos.descartada, true)
+  assert.equal((await deLote('1')).lectura.valor, 120)
+})
+
+test('la anterior sale del mes previo y la revisión se reinicia al corregir', async () => {
+  const mes = '2026-12'
+  assert.equal((await deLote('1', mes)).anterior, 120)
+  await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 5, sinFoto: 'medidor nuevo' })
+  await pedir('admin', 'POST', `/api/lecturas/${mes}/1/revisada`)
+  assert.equal((await deLote('1', mes)).lectura.revisada, true)
+  await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 6 })
+  assert.equal((await deLote('1', mes)).lectura.revisada, false)
+})
+
+test('mes cerrado: sólo corrige la administración', async () => {
+  await pedir('admin', 'PUT', `/api/cierres/${MES}`, {})
+  const ruta = `/api/lecturas/${MES}/1`
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 130 })).estado, 409)
+  assert.equal((await pedir('admin', 'PUT', ruta, { valor: 130 })).estado, 200)
+  await pedir('admin', 'DELETE', `/api/cierres/${MES}`)
+  assert.equal((await pedir('ana', 'PUT', ruta, { valor: 131 })).estado, 200)
+})
+
+test('quitar el acceso corta la sesión abierta', async () => {
+  const { datos } = await pedir('admin', 'GET', '/api/usuarios')
+  await pedir('admin', 'PATCH', `/api/usuarios/${datos.usuarios.find((u) => u.usuario === 'beto').id}`, { activo: false })
+  assert.equal((await pedir('beto', 'GET', '/api/yo')).estado, 401)
+})

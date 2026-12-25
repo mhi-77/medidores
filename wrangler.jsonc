@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "medidores",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // Las pantallas (React ya compilado) y la API salen del mismo Worker.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // D1: base de datos. Al desplegar por primera vez, wrangler la crea y completa el id.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "medidores", "migrations_dir": "migrations" }
+  ],
+  // R2: fotos.
+  "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "medidores-fotos" }],
+  "observability": { "enabled": true }
+}

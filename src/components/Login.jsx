@@ -1,61 +1,39 @@
-import { useGoogleLogin } from '@react-oauth/google'
+import { useState } from 'react'
+import { api, mensajeDe } from '../servicios/api'
 
-export default function Login({ onLogin }) {
-  const login = useGoogleLogin({
-    onSuccess: (response) => onLogin(response.access_token),
-    onError: () => alert('Error al iniciar sesión con Google'),
-    scope: [
-      'https://www.googleapis.com/auth/spreadsheets',
-      'https://www.googleapis.com/auth/drive.file',
-    ].join(' '),
-  })
+export default function Login({ primerUso, onIngreso }) {
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar(e) {
+    e.preventDefault()
+    setEnviando(true)
+    setError('')
+    try {
+      const datos = Object.fromEntries(new FormData(e.target))
+      onIngreso((await api.post(primerUso ? '/api/primer-uso' : '/api/entrar', datos)).usuario)
+    } catch (err) {
+      setError(mensajeDe(err))
+      setEnviando(false)
+    }
+  }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '1.5rem',
-      padding: '2rem',
-    }}>
-      <div style={{ fontSize: 48 }}>⚡</div>
-      <div style={{ textAlign: 'center' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 600, marginBottom: 8 }}>
-          Lectura de Medidores
-        </h1>
-        <p style={{ fontSize: '0.9rem', color: '#666' }}>
-          Club deportivo · Recorrida mensual
-        </p>
-      </div>
-      <button
-        onClick={login}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '12px 24px',
-          fontSize: '0.95rem',
-          fontWeight: 500,
-          border: '1px solid #ddd',
-          borderRadius: 8,
-          background: '#fff',
-          cursor: 'pointer',
-          color: '#333',
-        }}
-      >
-        <img
-          src="https://www.google.com/favicon.ico"
-          width={18}
-          height={18}
-          alt="Google"
-        />
-        Iniciar sesión con Google
-      </button>
-      <p style={{ fontSize: '0.8rem', color: '#999', textAlign: 'center', maxWidth: 280 }}>
-        Necesario para leer el padrón de socios y guardar las fotos en Drive
-      </p>
-    </div>
+    <main className="ingreso">
+      <div className="logo">⚡</div>
+      <h1>Lectura de Medidores</h1>
+      {primerUso && <p className="tenue">Primer uso: creá el usuario de administración.</p>}
+      <form onSubmit={enviar}>
+        {primerUso && <label>Código inicial<input name="codigo" type="password" autoComplete="off" required /></label>}
+        {primerUso && <label>Tu nombre<input name="nombre" autoComplete="name" required /></label>}
+        <label>Usuario<input name="usuario" autoComplete="username" autoCapitalize="none" required /></label>
+        <label>
+          Contraseña
+          <input name="clave" type="password" autoComplete={primerUso ? 'new-password' : 'current-password'} minLength={primerUso ? 6 : undefined} required />
+        </label>
+        {error && <p className="aviso malo" role="alert">{error}</p>}
+        <button className="principal" disabled={enviando}>{enviando ? 'Ingresando…' : primerUso ? 'Crear y entrar' : 'Entrar'}</button>
+      </form>
+    </main>
   )
 }
