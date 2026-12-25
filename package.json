@@ -12,6 +12,7 @@
     "deploy": "vite build && wrangler deploy && wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "idb": "^8.0.4",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

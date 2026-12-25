@@ -1,5 +1,5 @@
 import { ErrorHttp, json, leerJson, texto } from './http.js'
-import { leerPeriodos, validarMes, verificarCarga } from './periodos.js'
+import { FOTO_ELIMINADA, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 
 const MAX_FOTO = 15 * 1024 * 1024
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
@@ -60,7 +60,8 @@ export async function planilla(env, mes) {
         tomadaEn: f.tomada_en,
         por: f.por,
         // Cambia con cada foto nueva, así el navegador no muestra una vieja.
-        foto: f.foto && `/api/fotos/${mes}/${encodeURIComponent(f.lote)}?v=${f.foto.split('/').pop()}`,
+        foto: f.foto && f.foto !== FOTO_ELIMINADA ? `/api/fotos/${mes}/${encodeURIComponent(f.lote)}?v=${f.foto.split('/').pop()}` : null,
+        fotoEliminada: f.foto === FOTO_ELIMINADA,
         sinFoto: f.sin_foto,
         observacion: f.observacion,
         revisada: f.revisada === 1,

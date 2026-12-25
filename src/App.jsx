@@ -87,7 +87,7 @@ export default function App() {
         : <p className="centrado tenue">La administración todavía no habilitó un período. Cuando lo haga, recargá la página.</p>
     }
     if (esAdmin && seccion === 'revision') return <Revision {...conPeriodo} />
-    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} periodos={periodos} onPeriodos={actualizarPeriodos} />
+    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} habilitado={Boolean(periodos.habilitado)} onPeriodos={actualizarPeriodos} />
     return <Recorrida key={usuario.id} {...conPeriodo} onSinSesion={pedirIngreso} />
   }
 

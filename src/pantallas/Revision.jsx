@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { claveDe, descartar } from '../servicios/almacen'
 import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
-import { esMenor, valorFinal } from '../servicios/valores'
+import { esMenor, fotoDe, valorFinal } from '../servicios/valores'
+import DescargarFotos from '../components/DescargarFotos'
 import Valor from '../components/Valor'
 import ElegirPeriodo from './ElegirPeriodo'
 import Lectura from './Lectura'
@@ -31,10 +32,15 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   const [copiado, setCopiado] = useState('')
   const [abierto, setAbierto] = useState(null)
 
+  // Si se cambia rápido de período, la respuesta de un pedido viejo puede llegar última: se ignora.
+  const ultimoPedido = useRef(0)
+
   const cargar = useCallback(async () => {
+    const pedido = ++ultimoPedido.current
     try {
       setCopiado('')
       const nueva = await api.planilla(mes)
+      if (pedido !== ultimoPedido.current) return
       setPlanilla(nueva)
       onPeriodos(nueva.periodos)
       setError('')
@@ -71,6 +77,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   }
 
   const lista = planilla?.mes === mes ? planilla.medidores.filter((m) => m.enRecorrida || m.lectura) : null
+  const conFoto = lista?.filter(fotoDe).length
   const revisar = lista?.filter(paraRevisar).length
   const faltan = lista?.filter(FILTROS.faltan[1]).length
 
@@ -140,6 +147,8 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
             {!cerrado && <button disabled={ocupado} onClick={cerrar}>Cerrar el período</button>}
             {mes === cerrados[0] && <button disabled={ocupado} onClick={reabrir}>Reabrir el período</button>}
           </div>
+          {conFoto > 0 && <DescargarFotos key={mes} mes={mes} cantidad={conFoto} />}
+          {lista.some((m) => m.lectura?.fotoEliminada) && <p className="tenue">Las fotos de este período se eliminaron: sólo se conservan las del período habilitado y las del anterior.</p>}
           {!cerrados.length && planilla.medidores.every((m) => !m.lectura) && <button className="enlace" onClick={() => setCambiandoPeriodo(true)}>Cambiar el período habilitado</button>}
           {copiado && (
             <div className="aviso bueno" role="status">
@@ -163,7 +172,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td className="der">{m.anterior ?? '—'}</td>
                     <td className="der"><strong><Valor medidor={m} /></strong></td>
                     <td>{m.lectura && `${fechaHora(m.lectura.tomadaEn)}, ${m.lectura.por}`}</td>
-                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.sinFoto}</td>
+                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>
                     <td>
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}

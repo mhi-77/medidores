@@ -16,7 +16,8 @@ export async function marcarRevisada(env, [mes, lote]) {
 export async function importarPadron(request, env, ctx) {
   const { mes, medidores } = await leerJson(request)
   const mesPrevio = restarMeses(validarMes(mes), 1)
-  if (mes !== proximoPeriodo(await leerPeriodos(env))) throw new ErrorHttp(409, 'Cambió el período habilitado. Recargá la página y volvé a pegar la tabla.')
+  const periodos = await leerPeriodos(env)
+  if (mes !== proximoPeriodo(periodos)) throw new ErrorHttp(409, 'Cambió el período habilitado. Recargá la página y volvé a pegar la tabla.')
   if (!Array.isArray(medidores) || !medidores.length || medidores.length > 2000) {
     throw new ErrorHttp(400, 'El padrón está vacío o es demasiado grande.')
   }
@@ -58,9 +59,9 @@ export async function importarPadron(request, env, ctx) {
        SELECT value ->> 'lote', ?2, value ->> 'anterior' FROM json_each(?1) WHERE value ->> 'anterior' IS NOT NULL
        ON CONFLICT (lote, mes) DO UPDATE SET valor = excluded.valor`,
     ).bind(datos, mesPrevio),
-    ...habilitar(env, mes),
+    ...(periodos.habilitado ? [] : habilitar(env, mes)),
   ])
-  ctx.waitUntil(borrarFotosViejas(env, mes))
+  if (!periodos.habilitado) ctx.waitUntil(borrarFotosViejas(env, mes))
   return json({ ok: true, cantidad: filas.length, periodos: await leerPeriodos(env) })
 }
 

@@ -42,12 +42,18 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
   const altura = useRef(0)
 
+  // Si se cambia rápido de período, la respuesta de un pedido viejo puede llegar última: se ignora.
+  const ultimoPedido = useRef(0)
+
   const cargar = useCallback(async () => {
+    const pedido = ++ultimoPedido.current
     const guardada = await leerCopia(`planilla ${mes}`)
+    if (pedido !== ultimoPedido.current) return
     if (guardada) setPlanilla(guardada)
     try {
       const nueva = await api.planilla(mes)
       await guardarCopia(`planilla ${mes}`, nueva)
+      if (pedido !== ultimoPedido.current) return
       setPlanilla(nueva)
       onPeriodos(nueva.periodos)
       setError('')

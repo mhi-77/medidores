@@ -127,6 +127,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         {menor && <p className="aviso">Es menor que la lectura anterior ({anterior}). Revisá el número.</p>}
 
         {imagen && !sinFoto && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
+        {!imagen && !pendiente && lectura?.fotoEliminada && <p className="tenue">La foto de este período se eliminó.</p>}
         {!imagen && cargada?.sinFoto && !sinFoto && <p className="tenue">Sin foto: {cargada.sinFoto}</p>}
         {!bloqueado && (
           <>

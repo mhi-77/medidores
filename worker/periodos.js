@@ -1,4 +1,4 @@
-import { primeroGuardado, proximoPeriodo } from '../src/servicios/fechas.js'
+import { primeroConFotos, primeroGuardado, proximoPeriodo } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson } from './http.js'
 
 export function validarMes(mes) {
@@ -25,10 +25,15 @@ export async function verificarCarga(env, mes) {
     : 'Este período no está habilitado. Se envía cuando la administración lo habilite.')
 }
 
-// Va junto con la importación del padrón o solo, con "Habilitar sin importar". Elimina los
-// períodos que quedan fuera de los 13 que se conservan; las fotos, con borrarFotosViejas.
+// Lo que queda en lecturas.foto cuando se elimina la foto, para distinguirla de una lectura
+// cargada sin foto.
+export const FOTO_ELIMINADA = 'eliminada'
+
+// Habilita un período y elimina lo que ya no se conserva: las fotos anteriores al período
+// previo y los períodos que quedan fuera de los 13. Los archivos, con borrarFotosViejas.
 export const habilitar = (env, mes) => [
   env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes),
+  env.DB.prepare('UPDATE lecturas SET foto = ? WHERE foto IS NOT NULL AND mes < ?').bind(FOTO_ELIMINADA, primeroConFotos(mes)),
   ...['lecturas', 'estados', 'cierres'].map((tabla) =>
     env.DB.prepare(`DELETE FROM ${tabla} WHERE mes < ?`).bind(primeroGuardado(mes))),
 ]
@@ -36,13 +41,24 @@ export const habilitar = (env, mes) => [
 // Las claves son lecturas/AAAA-MM/… y R2 las lista en orden, así que las viejas vienen
 // primero. Si falla, lo que quede se borra la próxima vez.
 export async function borrarFotosViejas(env, mes) {
-  const limite = `lecturas/${primeroGuardado(mes)}`
+  const limite = `lecturas/${primeroConFotos(mes)}`
   for (;;) {
     const { objects } = await env.FOTOS.list({ prefix: 'lecturas/' })
     const viejas = objects.map((o) => o.key).filter((clave) => clave < limite)
     if (!viejas.length) return
     await env.FOTOS.delete(viejas)
   }
+}
+
+// Qué se eliminaría al habilitar el período que sigue, para avisarlo antes de confirmar.
+export async function loQueSeElimina(env) {
+  const mes = proximoPeriodo(await leerPeriodos(env))
+  if (!mes) return json({ mes, fotos: [], periodos: [] })
+  const [fotos, periodos] = await env.DB.batch([
+    env.DB.prepare('SELECT mes, COUNT(*) AS cantidad FROM lecturas WHERE mes < ? AND foto <> ? GROUP BY mes ORDER BY mes').bind(primeroConFotos(mes), FOTO_ELIMINADA),
+    env.DB.prepare('SELECT mes FROM lecturas WHERE mes < ?1 UNION SELECT mes FROM cierres WHERE mes < ?1 ORDER BY mes').bind(primeroGuardado(mes)),
+  ])
+  return json({ mes, fotos: fotos.results, periodos: periodos.results.map((p) => p.mes) })
 }
 
 // Elige el primer período, que se puede cambiar mientras no tenga lecturas, o habilita el

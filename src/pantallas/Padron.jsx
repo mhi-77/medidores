@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import ConfirmarHabilitar from '../components/ConfirmarHabilitar'
 import { api, mensajeDe } from '../servicios/api'
 import { leerFilas } from '../servicios/excel'
-import { nombreMes, primeroGuardado, restarMeses } from '../servicios/fechas'
+import { nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
 
 function Cambios({ titulo, lista, children }) {
@@ -16,15 +17,13 @@ function Cambios({ titulo, lista, children }) {
 
 const conSocio = (m) => `${m.titular || 'sin titular'} (socio ${m.socio || '—'})`
 
-export default function Padron({ mes, periodos: { habilitado, cerrados }, onPeriodos }) {
-  const seEliminan = habilitado ? [] : cerrados.filter((m) => m < primeroGuardado(mes))
-  const avisoEliminar = seEliminan.length > 0
-    && `Se conservan 13 períodos: al habilitar ${nombreMes(mes)} se elimina ${seEliminan.map(nombreMes).join(', ')}, con sus lecturas y fotos. No se puede recuperar.`
+export default function Padron({ mes, habilitado, onPeriodos }) {
   const [filas, setFilas] = useState(null)
   const [planilla, setPlanilla] = useState(null)
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [confirmar, setConfirmar] = useState(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -76,10 +75,25 @@ export default function Padron({ mes, periodos: { habilitado, cerrados }, onPeri
     setError('')
     try {
       const { cantidad, periodos } = await api.put('/api/padron', { mes, medidores: nuevo.medidores })
+      setConfirmar(null)
       setHecho(`Listo: el padrón quedó con ${cantidad} lotes.${habilitado ? '' : ` ${nombreMes(mes)} quedó habilitado para cargar.`}`)
       onPeriodos(periodos)
       setFilas(null)
       await cargar()
+    } catch (err) {
+      setConfirmar(null)
+      setError(mensajeDe(err))
+    }
+    setOcupado(false)
+  }
+
+  // Antes de habilitar se muestra qué se elimina. `accion`, 'importar' o 'sinImportar', es lo que
+  // se hace al aceptar. La ventana se cierra también si falla, para que se vea el error.
+  async function pedirConfirmacion(accion) {
+    setOcupado(true)
+    setError('')
+    try {
+      setConfirmar({ accion, seElimina: await api.get('/api/periodo/se-elimina') })
     } catch (err) {
       setError(mensajeDe(err))
     }
@@ -87,15 +101,16 @@ export default function Padron({ mes, periodos: { habilitado, cerrados }, onPeri
   }
 
   async function habilitarSinImportar() {
-    if (!window.confirm(`Usalo sólo si no podés importar el padrón. ${nombreMes(mes)} se habilita con el padrón que ya está en la app, y la lectura anterior sale de lo cargado y corregido en ${nombreMes(restarMeses(mes, 1))}. Los cambios de socios o de estados hechos en el Excel no van a estar.${avisoEliminar ? `\n\n${avisoEliminar}` : ''}\n\n¿Habilitar igual?`)) return
     setOcupado(true)
     setError('')
     try {
       const { periodos } = await api.put('/api/periodo', { mes })
+      setConfirmar(null)
       setHecho(`${nombreMes(mes)} quedó habilitado para cargar, sin importar el padrón.`)
       onPeriodos(periodos)
       await cargar()
     } catch (err) {
+      setConfirmar(null)
       setError(mensajeDe(err))
     }
     setOcupado(false)
@@ -152,17 +167,24 @@ export default function Padron({ mes, periodos: { habilitado, cerrados }, onPeri
               <Cambios titulo="Salen de la recorrida" lista={cambios.salen}>{conSocio}</Cambios>
             </>
           )}
-          {avisoEliminar && <p className="aviso malo">{avisoEliminar}</p>}
           <div className="fila">
-            <button className="principal" onClick={importar} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
+            <button className="principal" onClick={() => (habilitado ? importar() : pedirConfirmacion('importar'))} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
             <button onClick={() => setFilas(null)} disabled={ocupado}>Cancelar</button>
           </div>
         </section>
       )}
 
+      {confirmar && (
+        <ConfirmarHabilitar mes={mes} seElimina={confirmar.seElimina} ocupado={ocupado} onAceptar={confirmar.accion === 'importar' ? importar : habilitarSinImportar} onCancelar={() => setConfirmar(null)}>
+          {confirmar.accion === 'importar'
+            ? <p>Se importa el padrón con {nuevo?.medidores.length} lotes y se empieza a cargar {nombreMes(mes)}.</p>
+            : <p>Usalo sólo si no podés importar el padrón: sigue el que ya está en la app, y la lectura anterior sale de lo cargado y corregido en {nombreMes(restarMeses(mes, 1))}. Los cambios hechos en el Excel no van a estar.</p>}
+        </ConfirmarHabilitar>
+      )}
+
       {!nuevo && actual?.length > 0 && (
         <>
-          {!habilitado && <button className="enlace" onClick={habilitarSinImportar} disabled={ocupado}>Habilitar {nombreMes(mes)} sin importar (casos excepcionales)</button>}
+          {!habilitado && <button className="enlace" onClick={() => pedirConfirmacion('sinImportar')} disabled={ocupado}>Habilitar {nombreMes(mes)} sin importar (casos excepcionales)</button>}
           <h2>Padrón actual</h2>
           <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Lo que cambies con la tilde se mantiene en las próximas importaciones.</p>
           <div className="tabla">

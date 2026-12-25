@@ -18,6 +18,9 @@ export const proximoPeriodo = ({ habilitado, cerrados }) =>
 // Se conservan 13 períodos: el habilitado y los 12 anteriores. Este es el más viejo que queda.
 export const primeroGuardado = (habilitado) => restarMeses(habilitado, 12)
 
+// Las fotos ocupan mucho más: sólo se conservan las del habilitado y las del anterior.
+export const primeroConFotos = (habilitado) => restarMeses(habilitado, 1)
+
 export function nombreMes(mes) {
   const texto = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   return texto[0].toUpperCase() + texto.slice(1)

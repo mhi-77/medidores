@@ -246,37 +246,47 @@ test('cerrar no habilita nada; el siguiente se habilita al importar o a mano', a
   assert.equal((await reabrir('2026-12')).datos.periodos.habilitado, '2026-12', 'también sin haber habilitado el siguiente')
 })
 
-test('al habilitar un período se elimina el que queda fuera de los 13', async () => {
+test('al habilitar se eliminan las fotos de dos períodos atrás y lo que pasa de 13', async () => {
   await env.DB.batch(['cierres', 'estados', 'lecturas'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
-  const cuantos = async (tabla) => (await env.DB.prepare(`SELECT DISTINCT mes FROM ${tabla} ORDER BY mes`).all()).results.map((f) => f.mes)
-  const fotos = async () => (await env.FOTOS.list({ prefix: 'lecturas/' })).objects.map((o) => o.key.split('/')[1])
   for (const { key } of (await env.FOTOS.list()).objects) await env.FOTOS.delete(key)
+  const meses = async (tabla) => (await env.DB.prepare(`SELECT DISTINCT mes FROM ${tabla} ORDER BY mes`).all()).results.map((f) => f.mes)
+  const fotos = async () => (await env.FOTOS.list({ prefix: 'lecturas/' })).objects.map((o) => o.key.split('/')[1])
+  const seElimina = async () => (await pedir('admin', 'GET', '/api/periodo/se-elimina')).datos
   const cargar = async (mes) => {
     const id = crypto.randomUUID()
     await pedir('ana', 'PUT', `/api/fotos/${mes}/1/${id}`, new Uint8Array(3), 'image/jpeg')
     assert.equal((await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 10, fotoId: id })).estado, 200)
-    await pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
   }
+  const cerrar = (mes) => pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
   const importar = (mes) => pedir('admin', 'PUT', '/api/padron', { mes, medidores: [{ lote: '1', titular: 'x', anterior: 9 }] })
 
   await habilitar('2026-01')
   await cargar('2026-01')
+  await cerrar('2026-01')
   for (let i = 2; i <= 13; i++) {
     const mes = i === 13 ? '2027-01' : `2026-${String(i).padStart(2, '0')}`
-    assert.equal((await importar(mes)).estado, 200)
+    await importar(mes)
     await cargar(mes)
+    if (i < 13) await cerrar(mes)
   }
-  assert.equal((await cuantos('lecturas')).length, 13)
-  assert.equal((await fotos())[0], '2026-01', 'con enero de 2027 todavía está enero de 2026')
+  assert.equal((await meses('lecturas')).length, 13)
+  assert.deepEqual(await fotos(), ['2026-12', '2027-01'])
+  const vieja = (await deLote('1', '2026-11')).lectura
+  assert.deepEqual([vieja.valor, vieja.foto, vieja.fotoEliminada, vieja.sinFoto], [10, null, true, null])
+  assert.equal((await pedir('ana', 'GET', '/api/fotos/2026-11/1')).estado, 404)
 
-  assert.equal((await importar('2027-02')).estado, 200)
-  for (const tabla of ['lecturas', 'estados', 'cierres']) assert.equal((await cuantos(tabla))[0], '2026-02', tabla)
-  assert.deepEqual([(await fotos()).length, (await fotos())[0]], [12, '2026-02'])
+  // Reimportar con el período abierto no elimina nada.
+  await env.DB.prepare("UPDATE lecturas SET foto = 'x' WHERE mes = '2026-05'").run()
+  await importar('2027-01')
+  assert.ok((await deLote('1', '2026-05')).lectura.foto)
+  await env.DB.prepare("UPDATE lecturas SET foto = 'eliminada' WHERE mes = '2026-05'").run()
 
-  await cargar('2027-02')
-  assert.equal((await pedir('admin', 'PUT', '/api/periodo', { mes: '2027-03' })).estado, 200, 'sin importar también')
-  assert.equal((await cuantos('lecturas'))[0], '2026-03')
-  assert.equal((await fotos())[0], '2026-03')
+  await cerrar('2027-01')
+  assert.equal((await pedir('ana', 'GET', '/api/periodo/se-elimina')).estado, 403)
+  assert.deepEqual(await seElimina(), { mes: '2027-02', fotos: [{ mes: '2026-12', cantidad: 1 }], periodos: ['2026-01'] })
+  assert.equal((await pedir('admin', 'PUT', '/api/periodo', { mes: '2027-02' })).estado, 200)
+  for (const tabla of ['lecturas', 'estados', 'cierres']) assert.equal((await meses(tabla))[0], '2026-02', tabla)
+  assert.deepEqual(await fotos(), ['2027-01'])
 })
 
 test('quitar el acceso corta la sesión abierta', async () => {

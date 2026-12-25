@@ -5,4 +5,6 @@ export const valorFinal = (m) => m.enPlanilla ?? m.lectura?.valor ?? null
 
 export const estaCorregida = (m) => Boolean(m.lectura) && valorFinal(m) !== m.lectura.valor
 
+export const fotoDe = (m) => m.lectura?.foto ?? null
+
 export const esMenor = (m) => Boolean(m.lectura) && m.anterior !== null && valorFinal(m) < m.anterior

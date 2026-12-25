@@ -7,7 +7,7 @@ App web para tomar las lecturas de los medidores de luz del club. Se carga el n�
 
 El **período** que se carga lo habilita la administración y no depende de la fecha: en diciembre se pueden estar tomando los estados de noviembre. El primero se elige una vez; al cerrar uno no queda ninguno habilitado, y el siguiente se habilita al importar el padrón (o, en casos excepcionales, sin importar). Un período cerrado no se corrige, tampoco desde la administración: hay que reabrir el último.
 
-Se conservan 13 períodos, el habilitado y los 12 anteriores. Al habilitar uno nuevo se eliminan las lecturas, los estados y las fotos del que queda afuera. En la app y en la base se llama `mes` (AAAA-MM).
+Se conservan 13 períodos, el habilitado y los 12 anteriores. De las fotos, sólo las del habilitado y las del anterior. Lo que queda afuera se elimina al habilitar un período; antes se muestra qué es y se pueden descargar las fotos en un zip, que también está en "Revisión". En la app y en la base se llama `mes` (AAAA-MM).
 
 ## Cómo está armada
 
