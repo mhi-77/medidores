@@ -22,6 +22,7 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 /* 16px o más: con menos, el iPhone hace zoom al tocar el campo */
 input, select, button, .boton { font: inherit; font-size: 1rem; color: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
 input, select { width: 100%; }
+select, select + button { min-height: 39.6px; padding-block: 6px; }
 button, .boton { cursor: pointer; }
 button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 :focus-visible, .boton:focus-within { outline: 2px solid var(--verde); outline-offset: 2px; }
