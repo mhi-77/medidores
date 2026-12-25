@@ -91,7 +91,7 @@ export default function Recorrida({ usuario, onSinSesion }) {
     const sinEnviar = new Map(cola.filter((i) => i.mes === mes).map((i) => [i.lote, i]))
     return (planilla?.mes === mes ? planilla.medidores : [])
       .map((m) => ({ ...m, pendiente: sinEnviar.get(m.lote) }))
-      .filter((m) => m.enRecorrida || m.lectura || m.pendiente)
+      .filter((m) => (m.enPadron && m.enRecorrida) || m.lectura || m.pendiente)
   }, [planilla, cola, mes])
 
   const elegido = abierto && medidores.find((m) => m.lote === abierto.lote)

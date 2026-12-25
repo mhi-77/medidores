@@ -1,16 +1,15 @@
-import { fechaParaExcel } from './fechas'
-import { interpretarPadron } from './padron'
+import { fechaParaExcel } from './fechas.js'
 
 // Las librerías de Excel se cargan sólo al usarlas: los que toman lecturas no las bajan.
-export async function leerPadron(archivo) {
+export async function leerFilas(archivo) {
   const { readSheet } = await import('read-excel-file/browser')
-  return interpretarPadron(await readSheet(archivo))
+  return readSheet(archivo)
 }
 
 const numeroOTexto = (valor) => (/^\d+$/.test(valor) ? Number(valor) : valor || null)
 
-const observacion = ({ anterior, enRecorrida, lectura }) => [
-  !enRecorrida && 'Sin medidor',
+const observacion = ({ anterior, enPadron, enRecorrida, lectura }) => [
+  !enPadron ? 'Ya no está en el padrón' : !enRecorrida && 'Fuera de la recorrida',
   lectura?.sinFoto && `Sin foto: ${lectura.sinFoto}`,
   lectura && anterior !== null && lectura.valor < anterior && 'Menor que la anterior',
 ].filter(Boolean).join('. ')
@@ -29,3 +28,8 @@ export async function exportarLecturas(mes, medidores) {
     { sheet: `Lecturas ${mes}`, columns: [10, 8, 12, 16, 10, 34, 12, 12, 40].map((width) => ({ width })), stickyRowsCount: 1 },
   ).toFile(`lecturas-${mes}.xlsx`)
 }
+
+// Una celda por cada lote del padrón, en el orden de la planilla importada y vacía si no hay
+// lectura: así, al pegarla en el Excel de cobros, cada valor cae en su fila.
+export const columnaParaPegar = (medidores) =>
+  medidores.filter((m) => m.enPadron).map((m) => m.lectura?.valor ?? '').join('\r\n')

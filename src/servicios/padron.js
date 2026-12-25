@@ -1,3 +1,10 @@
+import { restarMeses } from './fechas.js'
+
+const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+const ES_MES = /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|se[pt](t?iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?)\.?([ \-/]*\d{2,4})?$/
+
+export const columnaDe = (mes) => MESES[Number(mes.slice(5)) - 1]
+
 const limpiar = (valor) => String(valor ?? '').replace(/\s+/g, ' ').trim()
 const normalizar = (valor) => limpiar(valor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
@@ -8,35 +15,91 @@ const COLUMNAS = {
   medidorCalle: (t) => t.startsWith('medidor a calle'),
   socio: (t) => t.includes('socio') && !t.includes('nombre'),
   titular: (t) => t.startsWith('titular') || t.includes('nombre'),
-  anterior: (t) => t.includes('anterior'),
 }
 
-// Convierte las filas de la hoja en medidores. Busca los encabezados por nombre, así
-// no importa el orden de las columnas ni si hay un título arriba.
-export function interpretarPadron(filas) {
+// 'ANTES', 'ENE'… 'DIC' si el encabezado es de una columna de estados; si no, null.
+function columnaDeEstado(celda) {
+  if (celda instanceof Date) return MESES[celda.getUTCMonth()]
+  const texto = normalizar(celda)
+  if (texto === 'antes') return 'ANTES'
+  if (!ES_MES.test(texto)) return null
+  return texto.startsWith('set') ? 'SEP' : texto.slice(0, 3).toUpperCase()
+}
+
+// Separa en celdas lo que Excel deja en el portapapeles: tabulaciones entre columnas y
+// comillas alrededor de las celdas que tienen saltos de línea.
+export function separarCeldas(texto) {
+  const celda = /"((?:[^"]|"")*)"(?=\t|\r?\n|$)|[^\t\r\n]*/y
+  const filas = [[]]
+  let i = 0
+  while (i <= texto.length) {
+    celda.lastIndex = i
+    const [todo, conComillas] = celda.exec(texto)
+    filas.at(-1).push(conComillas === undefined ? todo : conComillas.replaceAll('""', '"'))
+    i += todo.length
+    if (texto[i] === '\r') i++
+    if (texto[i] === '\n') filas.push([])
+    i++
+  }
+  return filas
+}
+
+// Un estado es un número entero. Al pegar llega como se ve en Excel, así que puede traer
+// separador de miles. Devuelve null si está vacío y undefined si no es un entero.
+function leerEstado(celda) {
+  if (typeof celda === 'number') return Number.isInteger(celda) && celda >= 0 ? celda : undefined
+  const texto = limpiar(celda)
+  if (!texto) return null
+  if (/^\d+$/.test(texto) || /^\d{1,3}([., ]\d{3})+$/.test(texto)) return Number(texto.replace(/\D/g, ''))
+  return undefined
+}
+
+// Convierte las filas de la planilla en el padrón para la recorrida de `mes`. Busca los
+// encabezados por nombre, así no importa el orden de las columnas ni si hay un título arriba.
+export function interpretarPadron(filas, mes) {
   let columnas
   const inicio = filas.slice(0, 20).findIndex((fila) => {
     const textos = Array.from(fila, normalizar)
     columnas = Object.fromEntries(Object.entries(COLUMNAS).map(([campo, es]) => [campo, textos.findIndex(es)]))
     return columnas.lote >= 0 && columnas.titular >= 0
   })
-  if (inicio < 0) throw new Error('No encontré los encabezados. La hoja tiene que tener al menos las columnas "N° LOTE" y "TITULAR".')
+  if (inicio < 0) throw new Error('No encontré los encabezados. Copiá la tabla incluyendo la fila de títulos, con las columnas "N° LOTE" y "TITULAR".')
+
+  const estados = new Map()
+  Array.from(filas[inicio]).forEach((celda, i) => {
+    const nombre = columnaDeEstado(celda)
+    if (!nombre) return
+    if (estados.has(nombre)) throw new Error(`Hay dos columnas "${nombre}". Copiá sólo la tabla de estados.`)
+    estados.set(nombre, i)
+  })
+  const datos = filas.slice(inicio + 1)
+  const tieneDatos = (nombre) => estados.has(nombre) && datos.some((fila) => limpiar(fila[estados.get(nombre)]))
+
+  // En enero, el estado previo está en DIC (planilla del año anterior) o en ANTES (planilla nueva).
+  let previa = columnaDe(restarMeses(mes, 1))
+  if (previa === 'DIC' && !tieneDatos('DIC') && estados.has('ANTES')) previa = 'ANTES'
+  if (!estados.has(previa)) throw new Error(`Falta la columna "${previa}", de donde sale la lectura anterior.`)
 
   const errores = []
   const vistos = new Set()
   const medidores = []
-  filas.slice(inicio + 1).forEach((fila, i) => {
+  let vacia = null
+  datos.forEach((fila, i) => {
     const numero = inicio + i + 2
     const celda = (campo) => limpiar(columnas[campo] < 0 ? '' : fila[columnas[campo]])
     const lote = celda('lote').toUpperCase()
     if (!lote) {
       if (celda('titular')) errores.push(`Fila ${numero}: falta el lote.`)
+      else vacia ??= numero
       return
     }
+    // "Copiar lecturas" devuelve una celda por lote: con filas vacías en el medio, se correría.
+    if (vacia) errores.push(`Fila ${vacia}: está vacía o sin lote en medio de la tabla.`)
+    vacia = null
     if (vistos.has(lote)) errores.push(`Fila ${numero}: el lote ${lote} está repetido.`)
     vistos.add(lote)
-    const anterior = celda('anterior')
-    if (anterior && !/^\d+$/.test(anterior)) errores.push(`Fila ${numero}: la lectura anterior "${anterior}" no es un número entero.`)
+    const anterior = leerEstado(fila[estados.get(previa)])
+    if (anterior === undefined) errores.push(`Lote ${lote}: "${limpiar(fila[estados.get(previa)])}" en ${previa} no es un número entero.`)
     medidores.push({
       lote,
       hilera: celda('hilera'),
@@ -44,8 +107,31 @@ export function interpretarPadron(filas) {
       medidorCalle: celda('medidorCalle'),
       socio: celda('socio'),
       titular: celda('titular'),
-      anterior: anterior ? Number(anterior) : null,
+      anterior: anterior ?? null,
+      // Un lote sin ningún estado en la planilla no tiene medidor que leer.
+      enRecorrida: [...estados.values()].some((c) => limpiar(fila[c])),
     })
   })
-  return { medidores, errores, conAnterior: columnas.anterior >= 0 }
+  return { medidores, errores, previa }
+}
+
+// Qué cambia si se importa `nuevos` sobre el padrón que ya tiene la app.
+export function compararPadron(nuevos, actuales, mes) {
+  const antes = new Map(actuales.map((m) => [m.lote, m]))
+  const ahora = new Set(nuevos.map((m) => m.lote))
+  const mesPrevio = restarMeses(mes, 1)
+  const cambios = { altas: [], bajas: actuales.filter((m) => !ahora.has(m.lote)), titulares: [], estados: [], entran: [], salen: [] }
+  for (const m of nuevos) {
+    const previo = antes.get(m.lote)
+    if (!previo) {
+      cambios.altas.push(m)
+      continue
+    }
+    if (previo.titular !== m.titular || previo.socio !== m.socio) cambios.titulares.push({ ...m, previo })
+    // Sólo es una corrección si la app ya tenía el estado de ese mismo mes.
+    if (m.anterior !== null && previo.anteriorMes === mesPrevio && previo.anterior !== m.anterior) cambios.estados.push({ ...m, previo })
+    // Lo elegido a mano con la tilde no cambia al importar.
+    if (!previo.recorridaManual && previo.enRecorrida !== m.enRecorrida) cambios[m.enRecorrida ? 'entran' : 'salen'].push(m)
+  }
+  return cambios
 }

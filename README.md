@@ -3,7 +3,7 @@
 App web para tomar las lecturas de los medidores de luz del club. Se carga el número a mano y la foto queda como respaldo.
 
 - **Quienes toman lecturas** recorren los lotes desde el celular. Sin señal, las lecturas y fotos quedan guardadas en el celular y se envían solas cuando vuelve.
-- **La administración** importa el padrón desde Excel, revisa lecturas y fotos, cierra el mes, crea usuarios y exporta un Excel con el valor de cada medidor.
+- **La administración** pega cada mes la tabla de estados de su Excel de cobros (de ahí salen el padrón y la lectura anterior), revisa lecturas y fotos, cierra el mes, crea usuarios y copia la columna con las lecturas para pegarla en ese Excel.
 
 ## Cómo está armada
 

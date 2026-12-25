@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { getPlatformProxy } from 'wrangler'
 import worker from '../worker/index.js'
@@ -34,7 +34,8 @@ const deLote = async (lote, mes = MES) =>
 before(async () => {
   plataforma = await getPlatformProxy({ persist: false })
   env = { ...plataforma.env, CODIGO_INICIAL: 'codigo-de-prueba' }
-  const sql = readFileSync(new URL('../migrations/0001_inicial.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '')
+  const carpeta = new URL('../migrations/', import.meta.url)
+  const sql = readdirSync(carpeta).sort().map((f) => readFileSync(new URL(f, carpeta), 'utf8')).join('\n').replace(/--.*$/gm, '')
   await env.DB.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => env.DB.prepare(s)))
 })
 after(() => plataforma.dispose())
@@ -65,31 +66,39 @@ test('frena a quien prueba contraseñas', async () => {
 })
 
 test('padrón: importa, rechaza repetidos y conserva lo que sale', async () => {
+  const importar = (medidores, mes = MES) => pedir('admin', 'PUT', '/api/padron', { mes, medidores })
   const medidores = [
     { lote: '1', hilera: 'A', socio: '10', titular: 'Socio Uno', anterior: 100 },
     { lote: '129 A', hilera: 'C', socio: 'x', titular: 'Socio Dos' },
     { lote: '129 B', hilera: 'C', socio: '0', titular: 'Socio Tres' },
   ]
-  assert.equal((await pedir('admin', 'PUT', '/api/padron', { medidores: [...medidores, medidores[0]] })).estado, 400)
-  assert.equal((await pedir('admin', 'PUT', '/api/padron', { medidores })).estado, 200)
+  assert.equal((await importar([...medidores, medidores[0]])).estado, 400)
+  assert.equal((await importar(medidores, undefined)).estado, 200)
   const { datos } = await pedir('ana', 'GET', `/api/planilla/${MES}`)
-  assert.deepEqual(datos.medidores.map((m) => [m.lote, m.anterior]), [['1', 100], ['129 A', null], ['129 B', null]])
-  await pedir('admin', 'PUT', '/api/padron', { medidores: medidores.slice(0, 2) })
+  assert.deepEqual(datos.medidores.map((m) => [m.lote, m.anterior, m.anteriorMes]), [['1', 100, '2026-10'], ['129 A', null, null], ['129 B', null, null]])
+  await importar(medidores.slice(0, 2))
   assert.equal(await deLote('129 B'), undefined)
-  // Sin lectura anterior en el Excel, se conserva la que había.
-  await pedir('admin', 'PUT', '/api/padron', { medidores: medidores.map((m) => ({ ...m, anterior: undefined })) })
+  // Si la planilla viene sin el estado, se conserva el que había.
+  await importar(medidores.map((m) => ({ ...m, anterior: null })))
   assert.equal((await deLote('1')).anterior, 100)
 })
 
-test('el 0 en "Medidor a Calle" saca al lote de la recorrida, y se puede activar', async () => {
-  const { datos } = await pedir('admin', 'GET', `/api/planilla/${MES}`)
-  const medidores = [...datos.medidores, { lote: '200', medidorCalle: '0', titular: 'Terreno' }]
-  await pedir('admin', 'PUT', '/api/padron', { medidores })
+test('la recorrida se recalcula al importar, salvo lo elegido a mano', async () => {
+  const importar = (enRecorrida) => pedir('admin', 'PUT', '/api/padron', {
+    mes: MES, medidores: ['1', '129 A', '129 B', '200', '201'].map((lote) => ({ lote, titular: 'x', enRecorrida: lote < '2' || enRecorrida })),
+  })
+  await importar(false)
   assert.equal((await deLote('200')).enRecorrida, false)
-  assert.equal((await deLote('1')).enRecorrida, true)
   await pedir('admin', 'PATCH', '/api/padron/200', { enRecorrida: true })
-  await pedir('admin', 'PUT', '/api/padron', { medidores })
+  await importar(false)
   assert.equal((await deLote('200')).enRecorrida, true, 'reimportar no deshace lo elegido a mano')
+  assert.equal((await deLote('201')).enRecorrida, false)
+  await importar(true)
+  assert.equal((await deLote('201')).enRecorrida, true, 'empezó a tener lecturas')
+  await pedir('admin', 'PATCH', '/api/padron/201', { enRecorrida: false })
+  assert.equal((await deLote('201')).recorridaManual, true)
+  await pedir('admin', 'PATCH', '/api/padron/201', { enRecorrida: true })
+  assert.equal((await deLote('201')).recorridaManual, false)
 })
 
 test('lectura con foto, corrección y reemplazo de la foto', async () => {
@@ -131,6 +140,17 @@ test('la anterior sale del mes previo y la revisión se reinicia al corregir', a
   assert.equal((await deLote('1', mes)).lectura.revisada, true)
   await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 6 })
   assert.equal((await deLote('1', mes)).lectura.revisada, false)
+})
+
+test('el estado corregido en la planilla le gana a la lectura, y la última corrección vale', async () => {
+  const mes = '2026-12'
+  const medidores = ['1', '129 A', '129 B'].map((lote) => ({ lote, titular: 'x', anterior: lote === '1' ? 118 : null }))
+  await pedir('admin', 'PUT', '/api/padron', { mes, medidores })
+  assert.equal((await deLote('1', mes)).anterior, 118)
+  assert.equal((await deLote('129 A', mes)).anterior, 55, 'sin estado en la planilla, queda la lectura')
+  assert.equal((await deLote('1', '2027-01')).anterior, 6, 'el mes siguiente usa la lectura de diciembre')
+  await pedir('admin', 'PUT', `/api/lecturas/${MES}/1`, { valor: 119 })
+  assert.equal((await deLote('1', mes)).anterior, 119)
 })
 
 test('mes cerrado: sólo corrige la administración', async () => {

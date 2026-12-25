@@ -22,16 +22,24 @@ export async function planilla(env, mes) {
   validarMes(mes)
   const [medidores, cierre] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.revisada, u.nombre AS por,
-         COALESCE(
-           (SELECT p.valor FROM lecturas p WHERE p.lote = m.lote AND p.mes < ?1 ORDER BY p.mes DESC LIMIT 1),
-           m.anterior_inicial
-         ) AS anterior
+      // previos: el último estado antes de este mes. Si para el mismo mes hay uno de la
+      // planilla y otro de la app, vale el de la planilla.
+      `WITH previos AS (
+         SELECT lote, mes, valor, ROW_NUMBER() OVER (PARTITION BY lote ORDER BY mes DESC, de_planilla DESC) AS n
+         FROM (
+           SELECT lote, mes, valor, 1 AS de_planilla FROM estados WHERE mes < ?1
+           UNION ALL
+           SELECT lote, mes, valor, 0 FROM lecturas WHERE mes < ?1
+         )
+       )
+       SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.revisada, u.nombre AS por,
+         p.valor AS anterior, p.mes AS anterior_mes
        FROM medidores m
+       LEFT JOIN previos p ON p.lote = m.lote AND p.n = 1
        LEFT JOIN lecturas l ON l.lote = m.lote AND l.mes = ?1
        LEFT JOIN usuarios u ON u.id = l.usuario_id
        WHERE m.activo = 1 OR l.lote IS NOT NULL
-       ORDER BY m.orden`,
+       ORDER BY m.activo DESC, m.orden`,
     ).bind(mes),
     env.DB.prepare('SELECT 1 FROM cierres WHERE mes = ?').bind(mes),
   ])
@@ -46,7 +54,10 @@ export async function planilla(env, mes) {
       socio: f.socio,
       titular: f.titular,
       anterior: f.anterior,
-      enRecorrida: f.en_recorrida === 1,
+      anteriorMes: f.anterior_mes,
+      enPadron: f.activo === 1,
+      enRecorrida: (f.recorrida_manual ?? f.en_recorrida) === 1,
+      recorridaManual: f.recorrida_manual !== null,
       lectura: f.valor === null ? null : {
         valor: f.valor,
         tomadaEn: f.tomada_en,
@@ -127,13 +138,17 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
     throw new ErrorHttp(400, 'Falta la foto o el motivo por el que no se pudo sacar.')
   }
 
-  await env.DB.prepare(
-    `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto) VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (lote, mes) DO UPDATE SET
-       revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
-       valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
-       foto = excluded.foto, sin_foto = excluded.sin_foto`,
-  ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto).run()
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (lote, mes) DO UPDATE SET
+         revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
+         valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
+         foto = excluded.foto, sin_foto = excluded.sin_foto`,
+    ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto),
+    // Si se corrige en la app un mes que ya se había importado, vale esta corrección.
+    env.DB.prepare('DELETE FROM estados WHERE lote = ? AND mes = ?').bind(lote, mes),
+  ])
   if (previa?.foto && previa.foto !== foto) ctx.waitUntil(env.FOTOS.delete(previa.foto))
   return json({ ok: true })
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, mensajeDe } from '../servicios/api'
-import { exportarLecturas } from '../servicios/excel'
+import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, mesActual, nombreMes, restarMeses } from '../servicios/fechas'
+import { columnaDe } from '../servicios/padron'
 
 const esMenor = (m) => m.lectura && m.anterior !== null && m.lectura.valor < m.anterior
 const paraRevisar = (m) => esMenor(m) && !m.lectura.revisada
@@ -19,9 +20,11 @@ export default function Revision() {
   const [filtro, setFiltro] = useState('todas')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [copiado, setCopiado] = useState('')
 
   const cargar = useCallback(async () => {
     try {
+      setCopiado('')
       setPlanilla(await api.planilla(mes))
       setError('')
     } catch (err) {
@@ -57,7 +60,19 @@ export default function Revision() {
   }
 
   const lista = planilla?.mes === mes ? planilla.medidores.filter((m) => m.enRecorrida || m.lectura) : null
+  const revisar = lista?.filter(paraRevisar).length
   const faltan = lista?.filter(FILTROS.faltan[1]).length
+
+  async function copiar() {
+    setError('')
+    const delPadron = planilla.medidores.filter((m) => m.enPadron)
+    try {
+      await navigator.clipboard.writeText(columnaParaPegar(delPadron))
+      setCopiado(`Copié ${delPadron.length} celdas, una por lote (${delPadron.filter((m) => m.lectura).length} con lectura). En el Excel de cobros, sin filtros ni filas ocultas, parate en la columna ${columnaDe(mes)} del lote ${delPadron[0].lote} y pegá.`)
+    } catch {
+      setError('El navegador no dejó copiar. Probá de nuevo o usá "Exportar a Excel".')
+    }
+  }
 
   function cerrar() {
     const detalle = faltan ? `Faltan ${faltan} lecturas. ` : ''
@@ -80,11 +95,18 @@ export default function Revision() {
         <>
           <p>{lista.length - faltan} de {lista.length} medidores con lectura. {planilla.cerrado ? 'Mes cerrado.' : 'Mes abierto.'}</p>
           <div className="fila">
-            <button className="principal" onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
+            <button className="principal" onClick={copiar} disabled={!lista.length}>Copiar lecturas</button>
+            <button onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
             {planilla.cerrado
               ? <button disabled={ocupado} onClick={() => hacer(() => api.borrar(`/api/cierres/${mes}`))}>Reabrir el mes</button>
               : <button disabled={ocupado} onClick={cerrar}>Cerrar el mes</button>}
           </div>
+          {copiado && (
+            <div className="aviso bueno" role="status">
+              <p>{copiado}</p>
+              {(faltan > 0 || revisar > 0) && <p>Ojo: {[faltan > 0 && `faltan ${faltan} lecturas`, revisar > 0 && `hay ${revisar} para revisar`].filter(Boolean).join(' y ')}.</p>}
+            </div>
+          )}
           <div className="filtros">
             {Object.entries(FILTROS).map(([id, [nombre, cumple]]) => (
               <button key={id} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{nombre} ({lista.filter(cumple).length})</button>

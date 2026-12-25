@@ -74,3 +74,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); 
 .revisar { background: #fffbeb; }
 .usuarios { list-style: none; padding: 0; }
 .usuarios li { padding: 10px 0; border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.pegar { font: inherit; width: 100%; padding: 14px; border: 2px dashed var(--verde); border-radius: 8px; resize: none; text-align: center; }
+.boton-archivo { position: relative; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
+.boton-archivo input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
+.previa { display: flex; flex-direction: column; gap: 0.75rem; }
+summary { cursor: pointer; font-weight: 600; min-height: 32px; }

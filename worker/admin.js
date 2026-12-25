@@ -1,3 +1,4 @@
+import { restarMeses } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson, texto } from './http.js'
 import { validarMes } from './lecturas.js'
 import { cifrarClave } from './sesion.js'
@@ -20,10 +21,11 @@ export async function reabrirMes(env, [mes]) {
   return json({ ok: true })
 }
 
-// Reemplaza el padrón. Los lotes que ya no vienen se desactivan, no se borran,
+// Reemplaza el padrón, con el estado de cada medidor antes de la recorrida de `mes`. Los lotes que ya no vienen se desactivan, no se borran,
 // para no perder sus lecturas.
 export async function importarPadron(request, env) {
-  const { medidores } = await leerJson(request)
+  const { mes, medidores } = await leerJson(request)
+  const mesPrevio = restarMeses(validarMes(mes), 1)
   if (!Array.isArray(medidores) || !medidores.length || medidores.length > 2000) {
     throw new ErrorHttp(400, 'El padrón está vacío o es demasiado grande.')
   }
@@ -44,32 +46,34 @@ export async function importarPadron(request, env) {
       medidorCalle: texto(m.medidorCalle, 40),
       socio: texto(m.socio, 20),
       titular: texto(m.titular),
-      // Un 0 en "Medidor a Calle" se toma como lote sin medidor.
-      enRecorrida: texto(m.medidorCalle) === '0' ? 0 : 1,
+      enRecorrida: m.enRecorrida === false ? 0 : 1,
     }
   })
+  const datos = JSON.stringify(filas)
   await env.DB.batch([
     env.DB.prepare('UPDATE medidores SET activo = 0'),
     env.DB.prepare(
-      `INSERT INTO medidores (lote, orden, hilera, frente_calle, medidor_calle, socio, titular, anterior_inicial, en_recorrida)
+      `INSERT INTO medidores (lote, orden, hilera, frente_calle, medidor_calle, socio, titular, en_recorrida)
        SELECT value ->> 'lote', value ->> 'orden', value ->> 'hilera', value ->> 'frenteCalle',
-              value ->> 'medidorCalle', value ->> 'socio', value ->> 'titular', value ->> 'anterior',
-              value ->> 'enRecorrida'
+              value ->> 'medidorCalle', value ->> 'socio', value ->> 'titular', value ->> 'enRecorrida'
        FROM json_each(?) WHERE true
        ON CONFLICT (lote) DO UPDATE SET
-         -- Si "Medidor a Calle" no cambió, respeta lo que se haya elegido a mano.
-         en_recorrida = CASE WHEN medidor_calle = excluded.medidor_calle THEN en_recorrida ELSE excluded.en_recorrida END,
          orden = excluded.orden, hilera = excluded.hilera, frente_calle = excluded.frente_calle,
          medidor_calle = excluded.medidor_calle, socio = excluded.socio, titular = excluded.titular,
-         anterior_inicial = COALESCE(excluded.anterior_inicial, anterior_inicial), activo = 1`,
-    ).bind(JSON.stringify(filas)),
+         en_recorrida = excluded.en_recorrida, activo = 1`,
+    ).bind(datos),
+    env.DB.prepare(
+      `INSERT INTO estados (lote, mes, valor)
+       SELECT value ->> 'lote', ?2, value ->> 'anterior' FROM json_each(?1) WHERE value ->> 'anterior' IS NOT NULL
+       ON CONFLICT (lote, mes) DO UPDATE SET valor = excluded.valor`,
+    ).bind(datos, mesPrevio),
   ])
   return json({ ok: true, cantidad: filas.length })
 }
 
 export async function cambiarRecorrida(request, env, [lote]) {
   const { enRecorrida } = await leerJson(request)
-  const { meta } = await env.DB.prepare('UPDATE medidores SET en_recorrida = ? WHERE lote = ?')
+  const { meta } = await env.DB.prepare('UPDATE medidores SET recorrida_manual = NULLIF(?, en_recorrida) WHERE lote = ?')
     .bind(Number(Boolean(enRecorrida)), lote).run()
   if (!meta.changes) throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
   return json({ ok: true })
