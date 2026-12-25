@@ -16,7 +16,7 @@ function Cambios({ titulo, lista, children }) {
 
 const conSocio = (m) => `${m.titular || 'sin titular'} (socio ${m.socio || '—'})`
 
-export default function Padron({ mes }) {
+export default function Padron({ mes, habilitado, onPeriodos }) {
   const [filas, setFilas] = useState(null)
   const [planilla, setPlanilla] = useState(null)
   const [error, setError] = useState('')
@@ -72,9 +72,25 @@ export default function Padron({ mes }) {
     setOcupado(true)
     setError('')
     try {
-      const { cantidad } = await api.put('/api/padron', { mes, medidores: nuevo.medidores })
-      setHecho(`Listo: el padrón quedó con ${cantidad} lotes.`)
+      const { cantidad, periodos } = await api.put('/api/padron', { mes, medidores: nuevo.medidores })
+      setHecho(`Listo: el padrón quedó con ${cantidad} lotes.${habilitado ? '' : ` ${nombreMes(mes)} quedó habilitado para cargar.`}`)
+      onPeriodos(periodos)
       setFilas(null)
+      await cargar()
+    } catch (err) {
+      setError(mensajeDe(err))
+    }
+    setOcupado(false)
+  }
+
+  async function habilitarSinImportar() {
+    if (!window.confirm(`Usalo sólo si no podés importar el padrón. ${nombreMes(mes)} se habilita con el padrón que ya está en la app, y la lectura anterior sale de lo cargado y corregido en ${nombreMes(restarMeses(mes, 1))}. Los cambios de socios o de estados hechos en el Excel no van a estar. ¿Habilitar igual?`)) return
+    setOcupado(true)
+    setError('')
+    try {
+      const { periodos } = await api.put('/api/periodo', { mes })
+      setHecho(`${nombreMes(mes)} quedó habilitado para cargar, sin importar el padrón.`)
+      onPeriodos(periodos)
       await cargar()
     } catch (err) {
       setError(mensajeDe(err))
@@ -95,7 +111,9 @@ export default function Padron({ mes }) {
   return (
     <>
       <h1>Padrón</h1>
-      <p>Período habilitado: <strong>{nombreMes(mes)}</strong></p>
+      {habilitado
+        ? <p>Período habilitado: <strong>{nombreMes(mes)}</strong></p>
+        : <p className="aviso">No hay un período habilitado. Al importar el padrón se habilita <strong>{nombreMes(mes)}</strong>.</p>}
       <p>Antes de cada recorrida, en el Excel de cobros seleccioná la tabla de estados con la fila de títulos, copiala y pegala acá. La lectura anterior sale de la columna {columnaDe(restarMeses(mes, 1))}.</p>
       <textarea
         className="pegar"
@@ -132,7 +150,7 @@ export default function Padron({ mes }) {
             </>
           )}
           <div className="fila">
-            <button className="principal" onClick={importar} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : 'Confirmar e importar'}</button>
+            <button className="principal" onClick={importar} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
             <button onClick={() => setFilas(null)} disabled={ocupado}>Cancelar</button>
           </div>
         </section>
@@ -140,6 +158,7 @@ export default function Padron({ mes }) {
 
       {!nuevo && actual?.length > 0 && (
         <>
+          {!habilitado && <button className="enlace" onClick={habilitarSinImportar} disabled={ocupado}>Habilitar {nombreMes(mes)} sin importar (casos excepcionales)</button>}
           <h2>Padrón actual</h2>
           <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Lo que cambies con la tilde se mantiene en las próximas importaciones.</p>
           <div className="tabla">

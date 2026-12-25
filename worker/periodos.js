@@ -1,4 +1,4 @@
-import { restarMeses } from '../src/servicios/fechas.js'
+import { proximoPeriodo } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson } from './http.js'
 
 export function validarMes(mes) {
@@ -7,6 +7,7 @@ export function validarMes(mes) {
 }
 
 // { habilitado: 'AAAA-MM' o null, cerrados: del más nuevo al más viejo }
+// Entre que se cierra un período y se habilita el siguiente, no hay ninguno habilitado.
 export async function leerPeriodos(env) {
   const [periodo, cierres] = await env.DB.batch([
     env.DB.prepare('SELECT mes FROM periodo'),
@@ -23,17 +24,28 @@ export async function verificarCarga(env, mes, usuario) {
   if (usuario.rol !== 'admin') throw new ErrorHttp(409, 'La administración ya cerró este período.')
 }
 
-// Elige el primer período. Después avanza solo con cada cierre; mientras no haya nada
-// cargado ni cerrado se puede cambiar, por si se eligió mal.
+// Va junto con la importación del padrón o solo, con "Habilitar sin importar".
+export const habilitar = (env, mes) =>
+  env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes)
+
+// Elige el primer período, que se puede cambiar mientras no tenga lecturas, o habilita el
+// que sigue al último cerrado sin importar el padrón.
 export async function elegirPeriodo(request, env) {
   const mes = validarMes((await leerJson(request)).mes)
-  const { meta } = await env.DB.prepare(
-    `INSERT INTO periodo (id, mes) SELECT 1, ?
-     WHERE NOT EXISTS (SELECT 1 FROM cierres)
-       AND NOT EXISTS (SELECT 1 FROM lecturas l JOIN periodo p ON p.mes = l.mes)
-     ON CONFLICT (id) DO UPDATE SET mes = excluded.mes`,
-  ).bind(mes).run()
-  if (!meta.changes) throw new ErrorHttp(409, 'El período ya tiene lecturas o cierres y no se puede cambiar.')
+  const periodos = await leerPeriodos(env)
+  if (periodos.cerrados.length) {
+    if (periodos.habilitado || mes !== proximoPeriodo(periodos)) {
+      throw new ErrorHttp(409, 'Sólo se puede habilitar el período que sigue al último cerrado. Recargá la página.')
+    }
+    await habilitar(env, mes).run()
+  } else {
+    const { meta } = await env.DB.prepare(
+      `INSERT INTO periodo (id, mes) SELECT 1, ?
+       WHERE NOT EXISTS (SELECT 1 FROM lecturas l JOIN periodo p ON p.mes = l.mes)
+       ON CONFLICT (id) DO UPDATE SET mes = excluded.mes`,
+    ).bind(mes).run()
+    if (!meta.changes) throw new ErrorHttp(409, 'El período ya tiene lecturas y no se puede cambiar.')
+  }
   return json({ periodos: await leerPeriodos(env) })
 }
 
@@ -42,18 +54,22 @@ export async function cerrarPeriodo(env, usuario, [mes]) {
   const [cierre] = await env.DB.batch([
     env.DB.prepare('INSERT INTO cierres (mes, usuario_id, cerrado_en) SELECT mes, ?, ? FROM periodo WHERE mes = ?')
       .bind(usuario.id, Date.now(), mes),
-    env.DB.prepare('UPDATE periodo SET mes = ? WHERE mes = ?').bind(restarMeses(mes, -1), mes),
+    env.DB.prepare('DELETE FROM periodo WHERE mes = ?').bind(mes),
   ])
   if (!cierre.meta.changes) throw new ErrorHttp(409, 'Ese período no es el habilitado. Recargá la página.')
   return json({ periodos: await leerPeriodos(env) })
 }
 
-// Sólo el último cerrado: vuelve a ser el habilitado, y lo cargado en el siguiente se conserva.
+// Sólo el último cerrado. Si ya se había habilitado el siguiente, deja de estarlo, pero lo
+// cargado ahí se conserva.
 export async function reabrirPeriodo(env, [mes]) {
-  const siguiente = restarMeses(validarMes(mes), -1)
-  const [cierre] = await env.DB.batch([
-    env.DB.prepare('DELETE FROM cierres WHERE mes = ? AND EXISTS (SELECT 1 FROM periodo WHERE mes = ?)').bind(mes, siguiente),
-    env.DB.prepare('UPDATE periodo SET mes = ?1 WHERE mes = ?2 AND NOT EXISTS (SELECT 1 FROM cierres WHERE mes = ?1)').bind(mes, siguiente),
+  validarMes(mes)
+  const [, cierre] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO periodo (id, mes) SELECT 1, ?1 WHERE ?1 = (SELECT MAX(mes) FROM cierres)
+       ON CONFLICT (id) DO UPDATE SET mes = excluded.mes`,
+    ).bind(mes),
+    env.DB.prepare('DELETE FROM cierres WHERE mes = ?1 AND EXISTS (SELECT 1 FROM periodo WHERE mes = ?1)').bind(mes),
   ])
   if (!cierre.meta.changes) throw new ErrorHttp(409, 'Sólo se puede reabrir el último período cerrado.')
   return json({ periodos: await leerPeriodos(env) })

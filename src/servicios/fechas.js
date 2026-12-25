@@ -11,6 +11,10 @@ export function restarMeses(mes, cantidad) {
   return new Date(Date.UTC(anio, numero - 1 - cantidad, 1)).toISOString().slice(0, 7)
 }
 
+// El período habilitado o, si está cerrado, el que sigue. null: todavía no se eligió el primero.
+export const proximoPeriodo = ({ habilitado, cerrados }) =>
+  habilitado ?? (cerrados.length ? restarMeses(cerrados[0], -1) : null)
+
 export function nombreMes(mes) {
   const texto = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   return texto[0].toUpperCase() + texto.slice(1)

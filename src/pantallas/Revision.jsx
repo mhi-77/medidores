@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { claveDe, descartar } from '../servicios/almacen'
 import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
-import { fechaHora, nombreMes, restarMeses } from '../servicios/fechas'
+import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
 import ElegirPeriodo from './ElegirPeriodo'
 import Lectura from './Lectura'
@@ -20,7 +20,7 @@ const FILTROS = {
 export default function Revision({ usuario, periodos, onPeriodos }) {
   const { habilitado, cerrados } = periodos
   const [elegidoParaVer, setElegidoParaVer] = useState(null)
-  const mes = elegidoParaVer ?? habilitado
+  const mes = elegidoParaVer ?? habilitado ?? cerrados[0]
   const cerrado = mes !== habilitado
   const [cambiandoPeriodo, setCambiandoPeriodo] = useState(false)
   const [planilla, setPlanilla] = useState(null)
@@ -102,17 +102,13 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
 
   function cerrar() {
     const detalle = faltan ? `Faltan ${faltan} lecturas. ` : ''
-    if (window.confirm(`${detalle}Se cierra ${nombreMes(mes)} y se habilita ${nombreMes(restarMeses(mes, -1))}. Las lecturas que estén sin enviar en algún celular ya no van a entrar. ¿Cerrar?`)) {
-      hacer(async () => {
-        const res = await api.put(`/api/cierres/${mes}`)
-        setElegidoParaVer(mes) // se queda en el que se cerró, para copiar las lecturas
-        onPeriodos(res.periodos)
-      })
+    if (window.confirm(`${detalle}Se cierra ${nombreMes(mes)} y no se puede cargar hasta habilitar el período siguiente, al importar el padrón. Las lecturas que estén sin enviar en algún celular ya no van a entrar. ¿Cerrar?`)) {
+      hacer(async () => onPeriodos((await api.put(`/api/cierres/${mes}`)).periodos))
     }
   }
 
   function reabrir() {
-    if (window.confirm(`${nombreMes(mes)} vuelve a ser el período habilitado. Lo que ya se haya cargado en ${nombreMes(habilitado)} se conserva, pero no se puede cargar ahí hasta volver a cerrar. ¿Reabrir?`)) {
+    if (window.confirm(`${nombreMes(mes)} vuelve a ser el período habilitado.${habilitado ? ` Lo que ya se haya cargado en ${nombreMes(habilitado)} se conserva, pero para seguir ahí hay que cerrar este y volver a habilitarlo.` : ''} ¿Reabrir?`)) {
       hacer(async () => onPeriodos((await api.borrar(`/api/cierres/${mes}`)).periodos))
     }
   }
@@ -128,7 +124,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
     <>
       <div className="fila">
         <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
-          {[habilitado, ...cerrados].map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
+          {[habilitado, ...cerrados].filter(Boolean).map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
         </select>
         <button onClick={cargar}>Actualizar</button>
       </div>
@@ -136,12 +132,12 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
       {lista && (
         <>
-          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado. Ahora se carga ${nombreMes(habilitado)}.`}</p>
+          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Padrón".`}`}</p>
           <div className="fila">
             <button className="principal" onClick={copiar} disabled={!lista.length}>Copiar lecturas</button>
             <button onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
             {!cerrado && <button disabled={ocupado} onClick={cerrar}>Cerrar el período</button>}
-            {mes === restarMeses(habilitado, 1) && <button disabled={ocupado} onClick={reabrir}>Reabrir el período</button>}
+            {mes === cerrados[0] && <button disabled={ocupado} onClick={reabrir}>Reabrir el período</button>}
           </div>
           {!cerrados.length && planilla.medidores.every((m) => !m.lectura) && <button className="enlace" onClick={() => setCambiandoPeriodo(true)}>Cambiar el período habilitado</button>}
           {copiado && (

@@ -23,7 +23,7 @@ export default function ElegirPeriodo({ onPeriodos, onCancelar }) {
   return (
     <form onSubmit={habilitar}>
       <h1>Período a cargar</h1>
-      <p>Elegí el período cuyos consumos se van a cobrar, aunque la recorrida se haga en otro mes. Se elige una sola vez: al cerrar un período se habilita el siguiente.</p>
+      <p>Elegí el período cuyos consumos se van a cobrar, aunque la recorrida se haga en otro mes. Se elige una sola vez: los siguientes se habilitan al importar el padrón.</p>
       <label>
         Período
         <select value={mes} onChange={(e) => setMes(e.target.value)} required>

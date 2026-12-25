@@ -5,6 +5,7 @@ import Padron from './pantallas/Padron'
 import Recorrida from './pantallas/Recorrida'
 import Revision from './pantallas/Revision'
 import Usuarios from './pantallas/Usuarios'
+import { proximoPeriodo } from './servicios/fechas'
 import { api, ErrorApi, mensajeDe } from './servicios/api'
 import { borrarCopia, guardarCopia, leerCola, leerCopia } from './servicios/almacen'
 
@@ -79,13 +80,14 @@ export default function App() {
   function pantalla() {
     if (esAdmin && seccion === 'usuarios') return <Usuarios actual={usuario} />
     if (!periodos) return <p className="centrado tenue">Falta recibir el período a cargar. Abrí la app con señal.</p>
-    if (!periodos.habilitado) {
+    const proximo = proximoPeriodo(periodos)
+    if (!proximo) {
       return esAdmin
         ? <ElegirPeriodo onPeriodos={actualizarPeriodos} />
         : <p className="centrado tenue">La administración todavía no habilitó un período. Cuando lo haga, recargá la página.</p>
     }
     if (esAdmin && seccion === 'revision') return <Revision {...conPeriodo} />
-    if (esAdmin && seccion === 'padron') return <Padron key={periodos.habilitado} mes={periodos.habilitado} />
+    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} habilitado={Boolean(periodos.habilitado)} onPeriodos={actualizarPeriodos} />
     return <Recorrida key={usuario.id} {...conPeriodo} onSinSesion={pedirIngreso} />
   }
 

@@ -199,27 +199,43 @@ test('borrar saca la lectura y la foto, y respeta el cierre y las más nuevas', 
   assert.equal((await pedir('admin', 'DELETE', ruta)).estado, 200)
 })
 
-test('cerrar habilita el siguiente y sólo se reabre el último', async () => {
-  await env.DB.prepare('DELETE FROM cierres').run()
+test('cerrar no habilita nada; el siguiente se habilita al importar o a mano', async () => {
+  await env.DB.batch(['cierres', 'estados', 'lecturas'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
   await habilitar(MES)
   const cerrar = (mes) => pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
   const reabrir = (mes) => pedir('admin', 'DELETE', `/api/cierres/${mes}`)
-  const cargar = (quien, mes) => pedir(quien, 'PUT', `/api/lecturas/${mes}/1`, { valor: 130, sinFoto: 'x' })
+  const cargar = (quien, mes, valor = 130) => pedir(quien, 'PUT', `/api/lecturas/${mes}/1`, { valor, sinFoto: 'x' })
+  const elegir = (mes) => pedir('admin', 'PUT', '/api/periodo', { mes })
+  const importar = (mes, anterior) => pedir('admin', 'PUT', '/api/padron', { mes, medidores: [{ lote: '1', titular: 'x', anterior }] })
 
-  assert.equal((await pedir('admin', 'PUT', '/api/periodo', { mes: '2026-05' })).estado, 409, 'ya tiene lecturas')
-  assert.equal((await cargar('admin', '2026-12')).estado, 409, 'todavía no está habilitado')
-  assert.deepEqual((await cerrar(MES)).datos.periodos, { habilitado: '2026-12', cerrados: [MES] })
+  await cargar('ana', MES)
+  assert.equal((await elegir('2026-05')).estado, 409, 'ya tiene lecturas')
+  assert.deepEqual((await cerrar(MES)).datos.periodos, { habilitado: null, cerrados: [MES] })
   assert.equal((await cerrar(MES)).estado, 409, 'doble clic')
-  assert.equal((await cargar('ana', MES)).estado, 409)
-  assert.equal((await cargar('admin', MES)).estado, 200, 'la administración corrige uno cerrado')
+  for (const mes of [MES, '2026-12']) assert.equal((await cargar('ana', mes)).estado, 409)
+  assert.equal((await cargar('admin', '2026-12')).estado, 409)
+  assert.equal((await cargar('admin', MES, 125)).estado, 200, 'la administración corrige el cerrado')
+
+  // Sin importar: la anterior es la corregida.
+  assert.equal((await elegir('2027-01')).estado, 409, 'no es el que sigue')
+  assert.deepEqual((await elegir('2026-12')).datos.periodos, { habilitado: '2026-12', cerrados: [MES] })
+  assert.equal((await deLote('1', '2026-12')).anterior, 125)
   assert.equal((await cargar('ana', '2026-12')).estado, 200)
 
-  assert.deepEqual((await cerrar('2026-12')).datos.periodos, { habilitado: '2027-01', cerrados: ['2026-12', MES] })
+  // Importar habilita; con uno abierto, sólo actualiza el padrón.
+  await cerrar('2026-12')
+  assert.equal((await importar('2026-12', 1)).estado, 409)
+  assert.equal((await importar('2027-01', 128)).datos.periodos.habilitado, '2027-01')
+  assert.equal((await importar('2027-01', 129)).datos.periodos.habilitado, '2027-01')
+  assert.equal((await deLote('1', '2027-01')).anterior, 129)
+  await cargar('ana', '2027-01', 140)
+
   assert.equal((await reabrir(MES)).estado, 409, 'no es el último')
+  assert.equal((await reabrir('2027-05')).estado, 409, 'nunca se cerró')
   assert.deepEqual((await reabrir('2026-12')).datos.periodos, { habilitado: '2026-12', cerrados: [MES] })
-  assert.equal((await reabrir(MES)).datos.periodos.habilitado, MES)
-  assert.equal((await cargar('ana', MES)).estado, 200)
-  assert.equal((await deLote('1', '2026-12')).lectura.valor, 130, 'lo cargado en el siguiente se conserva')
+  assert.equal((await deLote('1', '2027-01')).lectura.valor, 140, 'lo cargado en el siguiente se conserva')
+  await cerrar('2026-12')
+  assert.equal((await reabrir('2026-12')).datos.periodos.habilitado, '2026-12', 'también sin haber habilitado el siguiente')
 })
 
 test('quitar el acceso corta la sesión abierta', async () => {

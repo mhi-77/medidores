@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { enviarPendientes } from '../servicios/envio'
-import { nombreMes, restarMeses } from '../servicios/fechas'
+import { nombreMes } from '../servicios/fechas'
 import Lectura from './Lectura'
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
@@ -26,10 +26,10 @@ function useLoteAbierto() {
 export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }) {
   const abierto = useLoteAbierto()
   const { habilitado, cerrados } = periodos
-  const anterior = restarMeses(habilitado, 1)
+  const ultimoCerrado = cerrados[0] // sólo para mirar
   const [elegidoParaVer, setElegidoParaVer] = useState(null)
   // Con un lote abierto manda su período: si justo cambia el habilitado, no se cierra la pantalla.
-  const mes = abierto?.mes ?? (elegidoParaVer === anterior ? anterior : habilitado)
+  const mes = abierto?.mes ?? (elegidoParaVer === ultimoCerrado ? ultimoCerrado : habilitado ?? ultimoCerrado)
   const soloMirar = mes !== habilitado
   const [planilla, setPlanilla] = useState(null)
   const [cola, setCola] = useState([])
@@ -181,18 +181,18 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   return (
     <>
       <div className="fila">
-        {cerrados.includes(anterior)
+        {habilitado && ultimoCerrado
           ? (
-              <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+              <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
-                <option value={anterior}>{nombreMes(anterior)} (sólo mirar)</option>
+                <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo mirar)</option>
               </select>
             )
-          : <strong className="periodo">{nombreMes(habilitado)}</strong>}
+          : <strong className="periodo">{nombreMes(mes)}</strong>}
         <strong className="progreso">{hechos} de {medidores.length}</strong>
       </div>
 
-      {soloMirar && <p className="aviso">El período anterior es sólo para mirar.{usuario.rol === 'admin' && ' Para corregirlo, andá a Revisión.'}</p>}
+      {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para mirar.' : 'Este período está cerrado y es sólo para mirar. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, andá a Revisión.'}</p>}
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {avisos.length > 0 && (
         <div className="aviso" role="status">
