@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, mensajeDe } from '../servicios/api'
 import { leerFilas } from '../servicios/excel'
-import { nombreMes, restarMeses } from '../servicios/fechas'
+import { nombreMes, primeroGuardado, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
 
 function Cambios({ titulo, lista, children }) {
@@ -16,7 +16,10 @@ function Cambios({ titulo, lista, children }) {
 
 const conSocio = (m) => `${m.titular || 'sin titular'} (socio ${m.socio || '—'})`
 
-export default function Padron({ mes, habilitado, onPeriodos }) {
+export default function Padron({ mes, periodos: { habilitado, cerrados }, onPeriodos }) {
+  const seEliminan = habilitado ? [] : cerrados.filter((m) => m < primeroGuardado(mes))
+  const avisoEliminar = seEliminan.length > 0
+    && `Se conservan 13 períodos: al habilitar ${nombreMes(mes)} se elimina ${seEliminan.map(nombreMes).join(', ')}, con sus lecturas y fotos. No se puede recuperar.`
   const [filas, setFilas] = useState(null)
   const [planilla, setPlanilla] = useState(null)
   const [error, setError] = useState('')
@@ -84,7 +87,7 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
   }
 
   async function habilitarSinImportar() {
-    if (!window.confirm(`Usalo sólo si no podés importar el padrón. ${nombreMes(mes)} se habilita con el padrón que ya está en la app, y la lectura anterior sale de lo cargado y corregido en ${nombreMes(restarMeses(mes, 1))}. Los cambios de socios o de estados hechos en el Excel no van a estar. ¿Habilitar igual?`)) return
+    if (!window.confirm(`Usalo sólo si no podés importar el padrón. ${nombreMes(mes)} se habilita con el padrón que ya está en la app, y la lectura anterior sale de lo cargado y corregido en ${nombreMes(restarMeses(mes, 1))}. Los cambios de socios o de estados hechos en el Excel no van a estar.${avisoEliminar ? `\n\n${avisoEliminar}` : ''}\n\n¿Habilitar igual?`)) return
     setOcupado(true)
     setError('')
     try {
@@ -149,6 +152,7 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
               <Cambios titulo="Salen de la recorrida" lista={cambios.salen}>{conSocio}</Cambios>
             </>
           )}
+          {avisoEliminar && <p className="aviso malo">{avisoEliminar}</p>}
           <div className="fila">
             <button className="principal" onClick={importar} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
             <button onClick={() => setFilas(null)} disabled={ocupado}>Cancelar</button>

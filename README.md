@@ -5,7 +5,9 @@ App web para tomar las lecturas de los medidores de luz del club. Se carga el n�
 - **Quienes toman lecturas** recorren los lotes desde el celular. Sin señal, las lecturas y fotos quedan guardadas en el celular y se envían solas cuando vuelve.
 - **La administración** pega cada mes la tabla de estados de su Excel de cobros (de ahí salen el padrón y la lectura anterior), revisa lecturas y fotos, cierra el período, crea usuarios y copia la columna con las lecturas para pegarla en ese Excel.
 
-El **período** que se carga lo habilita la administración y no depende de la fecha: en diciembre se pueden estar tomando los estados de noviembre. El primero se elige una vez; al cerrar uno no queda ninguno habilitado, y el siguiente se habilita al importar el padrón (o, en casos excepcionales, sin importar). Un período cerrado no se corrige, tampoco desde la administración: hay que reabrir el último. En la app y en la base se llama `mes` (AAAA-MM).
+El **período** que se carga lo habilita la administración y no depende de la fecha: en diciembre se pueden estar tomando los estados de noviembre. El primero se elige una vez; al cerrar uno no queda ninguno habilitado, y el siguiente se habilita al importar el padrón (o, en casos excepcionales, sin importar). Un período cerrado no se corrige, tampoco desde la administración: hay que reabrir el último.
+
+Se conservan 13 períodos, el habilitado y los 12 anteriores. Al habilitar uno nuevo se eliminan las lecturas, los estados y las fotos del que queda afuera. En la app y en la base se llama `mes` (AAAA-MM).
 
 ## Cómo está armada
 

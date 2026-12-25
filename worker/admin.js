@@ -1,6 +1,6 @@
 import { proximoPeriodo, restarMeses } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson, texto } from './http.js'
-import { habilitar, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
+import { borrarFotosViejas, habilitar, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 import { cifrarClave } from './sesion.js'
 
 export async function marcarRevisada(env, [mes, lote]) {
@@ -13,7 +13,7 @@ export async function marcarRevisada(env, [mes, lote]) {
 
 // Reemplaza el padrón, con el estado de cada medidor antes de la recorrida de `mes`. Los lotes que ya no vienen se desactivan, no se borran,
 // para no perder sus lecturas. Si `mes` todavía no estaba habilitado, queda habilitado.
-export async function importarPadron(request, env) {
+export async function importarPadron(request, env, ctx) {
   const { mes, medidores } = await leerJson(request)
   const mesPrevio = restarMeses(validarMes(mes), 1)
   if (mes !== proximoPeriodo(await leerPeriodos(env))) throw new ErrorHttp(409, 'Cambió el período habilitado. Recargá la página y volvé a pegar la tabla.')
@@ -58,8 +58,9 @@ export async function importarPadron(request, env) {
        SELECT value ->> 'lote', ?2, value ->> 'anterior' FROM json_each(?1) WHERE value ->> 'anterior' IS NOT NULL
        ON CONFLICT (lote, mes) DO UPDATE SET valor = excluded.valor`,
     ).bind(datos, mesPrevio),
-    habilitar(env, mes),
+    ...habilitar(env, mes),
   ])
+  ctx.waitUntil(borrarFotosViejas(env, mes))
   return json({ ok: true, cantidad: filas.length, periodos: await leerPeriodos(env) })
 }
 

@@ -18,10 +18,10 @@ const RUTAS = [
   ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],
 
   ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.partes)],
-  ['PUT', '/api/periodo', 'admin', (c) => periodos.elegirPeriodo(c.request, c.env)],
+  ['PUT', '/api/periodo', 'admin', (c) => periodos.elegirPeriodo(c.request, c.env, c.ctx)],
   ['PUT', '/api/cierres/:mes', 'admin', (c) => periodos.cerrarPeriodo(c.env, c.usuario, c.partes)],
   ['DELETE', '/api/cierres/:mes', 'admin', (c) => periodos.reabrirPeriodo(c.env, c.partes)],
-  ['PUT', '/api/padron', 'admin', (c) => admin.importarPadron(c.request, c.env)],
+  ['PUT', '/api/padron', 'admin', (c) => admin.importarPadron(c.request, c.env, c.ctx)],
   ['PATCH', '/api/padron/:lote', 'admin', (c) => admin.cambiarRecorrida(c.request, c.env, c.partes)],
   ['GET', '/api/usuarios', 'admin', (c) => admin.listarUsuarios(c.env)],
   ['POST', '/api/usuarios', 'admin', (c) => admin.crearUsuario(c.request, c.env)],

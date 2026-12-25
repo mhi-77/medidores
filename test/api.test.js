@@ -246,6 +246,39 @@ test('cerrar no habilita nada; el siguiente se habilita al importar o a mano', a
   assert.equal((await reabrir('2026-12')).datos.periodos.habilitado, '2026-12', 'también sin haber habilitado el siguiente')
 })
 
+test('al habilitar un período se elimina el que queda fuera de los 13', async () => {
+  await env.DB.batch(['cierres', 'estados', 'lecturas'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+  const cuantos = async (tabla) => (await env.DB.prepare(`SELECT DISTINCT mes FROM ${tabla} ORDER BY mes`).all()).results.map((f) => f.mes)
+  const fotos = async () => (await env.FOTOS.list({ prefix: 'lecturas/' })).objects.map((o) => o.key.split('/')[1])
+  for (const { key } of (await env.FOTOS.list()).objects) await env.FOTOS.delete(key)
+  const cargar = async (mes) => {
+    const id = crypto.randomUUID()
+    await pedir('ana', 'PUT', `/api/fotos/${mes}/1/${id}`, new Uint8Array(3), 'image/jpeg')
+    assert.equal((await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 10, fotoId: id })).estado, 200)
+    await pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
+  }
+  const importar = (mes) => pedir('admin', 'PUT', '/api/padron', { mes, medidores: [{ lote: '1', titular: 'x', anterior: 9 }] })
+
+  await habilitar('2026-01')
+  await cargar('2026-01')
+  for (let i = 2; i <= 13; i++) {
+    const mes = i === 13 ? '2027-01' : `2026-${String(i).padStart(2, '0')}`
+    assert.equal((await importar(mes)).estado, 200)
+    await cargar(mes)
+  }
+  assert.equal((await cuantos('lecturas')).length, 13)
+  assert.equal((await fotos())[0], '2026-01', 'con enero de 2027 todavía está enero de 2026')
+
+  assert.equal((await importar('2027-02')).estado, 200)
+  for (const tabla of ['lecturas', 'estados', 'cierres']) assert.equal((await cuantos(tabla))[0], '2026-02', tabla)
+  assert.deepEqual([(await fotos()).length, (await fotos())[0]], [12, '2026-02'])
+
+  await cargar('2027-02')
+  assert.equal((await pedir('admin', 'PUT', '/api/periodo', { mes: '2027-03' })).estado, 200, 'sin importar también')
+  assert.equal((await cuantos('lecturas'))[0], '2026-03')
+  assert.equal((await fotos())[0], '2026-03')
+})
+
 test('quitar el acceso corta la sesión abierta', async () => {
   const { datos } = await pedir('admin', 'GET', '/api/usuarios')
   await pedir('admin', 'PATCH', `/api/usuarios/${datos.usuarios.find((u) => u.usuario === 'beto').id}`, { activo: false })

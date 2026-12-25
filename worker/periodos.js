@@ -1,4 +1,4 @@
-import { proximoPeriodo } from '../src/servicios/fechas.js'
+import { primeroGuardado, proximoPeriodo } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson } from './http.js'
 
 export function validarMes(mes) {
@@ -25,20 +25,37 @@ export async function verificarCarga(env, mes) {
     : 'Este período no está habilitado. Se envía cuando la administración lo habilite.')
 }
 
-// Va junto con la importación del padrón o solo, con "Habilitar sin importar".
-export const habilitar = (env, mes) =>
-  env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes)
+// Va junto con la importación del padrón o solo, con "Habilitar sin importar". Elimina los
+// períodos que quedan fuera de los 13 que se conservan; las fotos, con borrarFotosViejas.
+export const habilitar = (env, mes) => [
+  env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes),
+  ...['lecturas', 'estados', 'cierres'].map((tabla) =>
+    env.DB.prepare(`DELETE FROM ${tabla} WHERE mes < ?`).bind(primeroGuardado(mes))),
+]
+
+// Las claves son lecturas/AAAA-MM/… y R2 las lista en orden, así que las viejas vienen
+// primero. Si falla, lo que quede se borra la próxima vez.
+export async function borrarFotosViejas(env, mes) {
+  const limite = `lecturas/${primeroGuardado(mes)}`
+  for (;;) {
+    const { objects } = await env.FOTOS.list({ prefix: 'lecturas/' })
+    const viejas = objects.map((o) => o.key).filter((clave) => clave < limite)
+    if (!viejas.length) return
+    await env.FOTOS.delete(viejas)
+  }
+}
 
 // Elige el primer período, que se puede cambiar mientras no tenga lecturas, o habilita el
 // que sigue al último cerrado sin importar el padrón.
-export async function elegirPeriodo(request, env) {
+export async function elegirPeriodo(request, env, ctx) {
   const mes = validarMes((await leerJson(request)).mes)
   const periodos = await leerPeriodos(env)
   if (periodos.cerrados.length) {
     if (periodos.habilitado || mes !== proximoPeriodo(periodos)) {
       throw new ErrorHttp(409, 'Sólo se puede habilitar el período que sigue al último cerrado. Recargá la página.')
     }
-    await habilitar(env, mes).run()
+    await env.DB.batch(habilitar(env, mes))
+    ctx.waitUntil(borrarFotosViejas(env, mes))
   } else {
     const { meta } = await env.DB.prepare(
       `INSERT INTO periodo (id, mes) SELECT 1, ?
