@@ -9,11 +9,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // D1: base de datos. Al desplegar por primera vez, wrangler la crea y completa el id.
+  // D1: base de datos.
   "d1_databases": [
-    { "binding": "DB", "database_name": "medidores", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "medidores", "database_id": "d0b344d9-e940-43d0-9569-998f81415eed", "migrations_dir": "migrations" }
   ],
-  // R2: fotos.
-  "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "medidores-fotos" }],
+  // R2: fotos. Sin nombre, wrangler crea el espacio al publicar por primera vez.
+  "r2_buckets": [{ "binding": "FOTOS" }],
   "observability": { "enabled": true }
 }

@@ -30,14 +30,14 @@ npm run dev       # pantallas, en otra terminal
 
 ## Publicar
 
-La primera vez hay que activar R2 en el panel de Cloudflare. Después:
+La base D1 ya existe y su id está en `wrangler.jsonc`. El espacio de fotos (R2) se crea solo la primera vez.
 
 ```
 npm run deploy
 npx wrangler secret put CODIGO_INICIAL
 ```
 
-La primera publicación crea la base y el espacio de fotos, y anota el id de la base en `wrangler.jsonc`: hay que subir ese cambio. Al abrir la app por primera vez, pide el código inicial para crear el usuario de administración.
+`npm run deploy` también aplica las migraciones nuevas de la base. Al abrir la app por primera vez, pide el código inicial para crear el usuario de administración.
 
 ## Datos de socios
 
