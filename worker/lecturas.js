@@ -67,14 +67,14 @@ export async function planilla(env, mes) {
   })
 }
 
-export async function subirFoto(request, env, usuario, [mes, lote, id]) {
+export async function subirFoto(request, env, [mes, lote, id]) {
   validarMes(mes)
   if (!UUID.test(id)) throw new ErrorHttp(400, 'La foto no es válida.')
   const tipo = request.headers.get('Content-Type')
   if (!TIPOS_FOTO.includes(tipo)) throw new ErrorHttp(415, 'El archivo no es una foto.')
   const largo = Number(request.headers.get('Content-Length'))
   if (!largo || largo > MAX_FOTO) throw new ErrorHttp(413, 'La foto es demasiado grande.')
-  await verificarCarga(env, mes, usuario)
+  await verificarCarga(env, mes)
   if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
     throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
   }
@@ -104,7 +104,7 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
   if (!Number.isInteger(valor) || valor < 0 || valor > 99999999) {
     throw new ErrorHttp(400, 'La lectura tiene que ser un número entero.')
   }
-  await verificarCarga(env, mes, usuario)
+  await verificarCarga(env, mes)
   if (!await env.DB.prepare('SELECT 1 FROM medidores WHERE lote = ?').bind(lote).first()) {
     throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
   }
@@ -146,7 +146,7 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
 
 export async function borrarLectura(request, env, usuario, [mes, lote]) {
   validarMes(mes)
-  await verificarCarga(env, mes, usuario)
+  await verificarCarga(env, mes)
   const pedidoEn = Number(new URL(request.url).searchParams.get('en')) || Date.now()
   const previa = await env.DB.prepare('SELECT * FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()
   if (hayOtraMasNueva(previa, usuario, pedidoEn)) return json({ ok: true, descartada: true })

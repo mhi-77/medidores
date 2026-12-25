@@ -75,9 +75,11 @@ export function interpretarPadron(filas, mes) {
   const datos = filas.slice(inicio + 1)
   const tieneDatos = (nombre) => estados.has(nombre) && datos.some((fila) => limpiar(fila[estados.get(nombre)]))
 
-  // En enero, el estado previo está en DIC (planilla del año anterior) o en ANTES (planilla nueva).
+  // En enero, el estado previo está en DIC (planilla del año anterior) o en ANTES (planilla nueva,
+  // con todos los meses vacíos). Si hay meses con datos y DIC está vacía, falta completarla: ANTES
+  // sería el estado de un año atrás.
   let previa = columnaDe(restarMeses(mes, 1))
-  if (previa === 'DIC' && !tieneDatos('DIC') && estados.has('ANTES')) previa = 'ANTES'
+  if (previa === 'DIC' && !MESES.some(tieneDatos) && estados.has('ANTES')) previa = 'ANTES'
   if (!estados.has(previa)) throw new Error(`Falta la columna "${previa}", de donde sale la lectura anterior.`)
 
   const errores = []

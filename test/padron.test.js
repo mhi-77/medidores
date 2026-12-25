@@ -30,6 +30,7 @@ test('la anterior sale del mes previo; en enero, de DIC o de ANTES', () => {
   assert.deepEqual(anterior(['ANTES', 'ENE', 'FEB'], [1, 2, 3], '2027-02'), ['ENE', 2])
   assert.deepEqual(anterior(['ANTES', 'ENE', 'DIC'], [1, 2, 3], '2027-01'), ['DIC', 3])
   assert.deepEqual(anterior(['ANTES', 'ENE', 'DIC'], [1, '', ''], '2027-01'), ['ANTES', 1])
+  assert.deepEqual(anterior(['ANTES', 'NOV', 'DIC'], [1, 2, ''], '2027-01'), ['DIC', null], 'DIC sin completar no usa ANTES')
   assert.deepEqual(anterior(['Septiembre', 'oct-26'], [1, 2], '2026-10'), ['SEP', 1])
   assert.throws(() => anterior(['ENE'], [1], '2026-12'), /Falta la columna "NOV"/)
   assert.throws(() => anterior(['NOV', 'NOV'], [1, 2], '2026-12'), /dos columnas/)

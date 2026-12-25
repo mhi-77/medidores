@@ -1,11 +1,12 @@
 import { proximoPeriodo, restarMeses } from '../src/servicios/fechas.js'
 import { ErrorHttp, json, leerJson, texto } from './http.js'
-import { habilitar, leerPeriodos, validarMes } from './periodos.js'
+import { habilitar, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 import { cifrarClave } from './sesion.js'
 
 export async function marcarRevisada(env, [mes, lote]) {
+  await verificarCarga(env, validarMes(mes))
   const { meta } = await env.DB.prepare('UPDATE lecturas SET revisada = 1 WHERE lote = ? AND mes = ?')
-    .bind(lote, validarMes(mes)).run()
+    .bind(lote, mes).run()
   if (!meta.changes) throw new ErrorHttp(404, 'Esa lectura no existe.')
   return json({ ok: true })
 }

@@ -132,7 +132,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
       {lista && (
         <>
-          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Padrón".`}`}</p>
+          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado: no se puede corregir${mes === cerrados[0] ? ' salvo que lo reabras' : ''}. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Padrón".`}`}</p>
           <div className="fila">
             <button className="principal" onClick={copiar} disabled={!lista.length}>Copiar lecturas</button>
             <button onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
@@ -165,9 +165,9 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>
                     <td>
-                      {paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
+                      {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
                       {esMenor(m) && m.lectura.revisada && 'Revisada '}
-                      <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} onClick={() => setAbierto(m.lote)}>{m.lectura ? 'Corregir' : 'Cargar'}</button>
+                      {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} onClick={() => setAbierto(m.lote)}>{m.lectura ? 'Corregir' : 'Cargar'}</button>}
                     </td>
                   </tr>
                 ))}

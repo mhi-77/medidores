@@ -12,7 +12,7 @@ const RUTAS = [
 
   ['GET', '/api/yo', 'todos', async (c) => json({ usuario: c.usuario, periodos: await periodos.leerPeriodos(c.env) })],
   ['GET', '/api/planilla/:mes', 'todos', (c) => lecturas.planilla(c.env, c.partes[0])],
-  ['PUT', '/api/fotos/:mes/:lote/:id', 'todos', (c) => lecturas.subirFoto(c.request, c.env, c.usuario, c.partes)],
+  ['PUT', '/api/fotos/:mes/:lote/:id', 'todos', (c) => lecturas.subirFoto(c.request, c.env, c.partes)],
   ['GET', '/api/fotos/:mes/:lote', 'todos', (c) => lecturas.verFoto(c.env, c.partes)],
   ['PUT', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.guardarLectura(c.request, c.env, c.ctx, c.usuario, c.partes)],
   ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],

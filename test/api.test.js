@@ -196,6 +196,8 @@ test('borrar saca la lectura y la foto, y respeta el cierre y las más nuevas', 
   await cargar()
   await pedir('admin', 'PUT', `/api/cierres/${mes}`, {})
   assert.equal((await pedir('ana', 'DELETE', ruta)).estado, 409)
+  assert.equal((await pedir('admin', 'DELETE', ruta)).estado, 409)
+  await pedir('admin', 'DELETE', `/api/cierres/${mes}`)
   assert.equal((await pedir('admin', 'DELETE', ruta)).estado, 200)
 })
 
@@ -214,7 +216,11 @@ test('cerrar no habilita nada; el siguiente se habilita al importar o a mano', a
   assert.equal((await cerrar(MES)).estado, 409, 'doble clic')
   for (const mes of [MES, '2026-12']) assert.equal((await cargar('ana', mes)).estado, 409)
   assert.equal((await cargar('admin', '2026-12')).estado, 409)
-  assert.equal((await cargar('admin', MES, 125)).estado, 200, 'la administración corrige el cerrado')
+  assert.equal((await cargar('admin', MES, 125)).estado, 409, 'cerrado también para la administración')
+  assert.equal((await pedir('admin', 'POST', `/api/lecturas/${MES}/1/revisada`)).estado, 409)
+  await reabrir(MES)
+  assert.equal((await cargar('admin', MES, 125)).estado, 200, 'se corrige reabriendo')
+  await cerrar(MES)
 
   // Sin importar: la anterior es la corregida.
   assert.equal((await elegir('2027-01')).estado, 409, 'no es el que sigue')

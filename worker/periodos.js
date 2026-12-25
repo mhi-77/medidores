@@ -16,12 +16,13 @@ export async function leerPeriodos(env) {
   return { habilitado: periodo.results[0]?.mes ?? null, cerrados: cierres.results.map((c) => c.mes) }
 }
 
-// Se carga en el período habilitado. Los cerrados los corrige sólo la administración.
-export async function verificarCarga(env, mes, usuario) {
+// Sólo se carga y corrige en el período habilitado. Para corregir uno cerrado hay que reabrirlo.
+export async function verificarCarga(env, mes) {
   const { habilitado, cerrados } = await leerPeriodos(env)
   if (mes === habilitado) return
-  if (!cerrados.includes(mes)) throw new ErrorHttp(409, 'Este período no está habilitado. Se envía cuando la administración lo habilite.')
-  if (usuario.rol !== 'admin') throw new ErrorHttp(409, 'La administración ya cerró este período.')
+  throw new ErrorHttp(409, cerrados.includes(mes)
+    ? 'Este período está cerrado.'
+    : 'Este período no está habilitado. Se envía cuando la administración lo habilite.')
 }
 
 // Va junto con la importación del padrón o solo, con "Habilitar sin importar".
