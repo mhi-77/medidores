@@ -32,5 +32,6 @@ export async function exportarLecturas(mes, medidores) {
 
 // Una celda por cada lote del padrón, en el orden de la planilla importada y vacía si no hay
 // lectura: así, al pegarla en el Excel de cobros, cada valor cae en su fila.
+// Cada celda termina en salto de línea, como copia Excel: sin el último, no cuenta la última si está vacía.
 export const columnaParaPegar = (medidores) =>
-  medidores.filter((m) => m.enPadron).map((m) => m.lectura?.valor ?? '').join('\r\n')
+  medidores.filter((m) => m.enPadron).map((m) => `${m.lectura?.valor ?? ''}\r\n`).join('')

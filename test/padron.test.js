@@ -74,5 +74,6 @@ test('compara con el padrón actual', () => {
 
 test('la columna para pegar tiene una celda por lote del padrón', () => {
   const m = (valor, enPadron = true) => ({ enPadron, lectura: valor === null ? null : { valor } })
-  assert.equal(columnaParaPegar([m(null), m(5), m(null), m(0), m(8, false)]), '\r\n5\r\n\r\n0')
+  assert.equal(columnaParaPegar([m(null), m(5), m(null), m(0), m(8, false)]), '\r\n5\r\n\r\n0\r\n')
+  assert.equal(columnaParaPegar([m(5), m(null)]), '5\r\n\r\n', 'la última cuenta aunque esté vacía')
 })
