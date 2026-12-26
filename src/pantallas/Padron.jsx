@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import ConfirmarHabilitar from '../components/ConfirmarHabilitar'
 import { api, mensajeDe } from '../servicios/api'
 import { leerFilas } from '../servicios/excel'
+import { conMiles } from '../servicios/valores'
 import { nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
 
@@ -162,7 +163,7 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
               <Cambios titulo="Lotes nuevos" lista={cambios.altas}>{conSocio}</Cambios>
               <Cambios titulo="Lotes que se dan de baja (se conservan sus lecturas)" lista={cambios.bajas}>{conSocio}</Cambios>
               <Cambios titulo="Cambios de titular o socio" lista={cambios.titulares}>{(m) => `${conSocio(m.previo)} → ${conSocio(m)}`}</Cambios>
-              <Cambios titulo={`Estados de ${nuevo.previa} corregidos`} lista={cambios.estados}>{(m) => `${m.previo.anterior} → ${m.anterior}`}</Cambios>
+              <Cambios titulo={`Estados de ${nuevo.previa} corregidos`} lista={cambios.estados}>{(m) => `${conMiles(m.previo.anterior) ?? '—'} → ${conMiles(m.anterior) ?? '—'}`}</Cambios>
               <Cambios titulo="Entran en la recorrida" lista={cambios.entran}>{conSocio}</Cambios>
               <Cambios titulo="Salen de la recorrida" lista={cambios.salen}>{conSocio}</Cambios>
             </>
@@ -188,12 +189,12 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
           <h2>Padrón actual</h2>
           <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Lo que cambies con la tilde se mantiene en las próximas importaciones.</p>
           <div className="tabla">
-            <table>
+            <table className="fija t-padron">
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>En la recorrida</th></tr></thead>
               <tbody>
                 {actual.map((m) => (
                   <tr key={m.lote}>
-                    <td>{m.lote}</td><td>{m.titular}</td><td className="der">{m.anterior ?? '—'}</td>
+                    <td>{m.lote}</td><td>{m.titular}</td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td><label className="tilde"><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => cambiarRecorrida(m)} />{m.recorridaManual && <span className="tenue">a mano</span>}</label></td>
                   </tr>
                 ))}

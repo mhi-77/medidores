@@ -4,7 +4,8 @@ import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
-import { esMenor, fotoDe, valorFinal } from '../servicios/valores'
+import { Camera, Copy, FileSpreadsheet, Lock, LockOpen, Pencil, Plus, RefreshCw } from 'lucide-react'
+import { conMiles, esMenor, fotoDe, valorFinal } from '../servicios/valores'
 import DescargarFotos from '../components/DescargarFotos'
 import Valor from '../components/Valor'
 import ElegirPeriodo from './ElegirPeriodo'
@@ -131,10 +132,10 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   return (
     <>
       <div className="fila">
-        <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+        <label className="rotulo">Período<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
           {[habilitado, ...cerrados].filter(Boolean).map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
-        </select>
-        <button onClick={cargar}>Actualizar</button>
+        </select></label>
+        <button onClick={cargar} aria-label="Actualizar"><RefreshCw size={18} /><span className="en-pc"> Actualizar</span></button>
       </div>
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
@@ -142,10 +143,10 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
         <>
           <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado: no se puede corregir${mes === cerrados[0] ? ' salvo que lo reabras' : ''}. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Padrón".`}`}</p>
           <div className="fila">
-            <button className="principal" onClick={copiar} disabled={!lista.length}>Copiar lecturas</button>
-            <button onClick={exportar} disabled={!lista.length}>Exportar a Excel</button>
-            {!cerrado && <button disabled={ocupado} onClick={cerrar}>Cerrar el período</button>}
-            {mes === cerrados[0] && <button disabled={ocupado} onClick={reabrir}>Reabrir el período</button>}
+            <button className="principal" onClick={copiar} disabled={!lista.length}><Copy size={18} /> Copiar lecturas</button>
+            <button onClick={exportar} disabled={!lista.length}><FileSpreadsheet size={18} /> Exportar a Excel</button>
+            {!cerrado && <button disabled={ocupado} onClick={cerrar}><Lock size={18} /> Cerrar el período</button>}
+            {mes === cerrados[0] && <button disabled={ocupado} onClick={reabrir}><LockOpen size={18} /> Reabrir el período</button>}
           </div>
           {conFoto > 0 && <DescargarFotos key={mes} mes={mes} cantidad={conFoto} />}
           {lista.some((m) => m.lectura?.fotoEliminada) && <p className="tenue">Las fotos de este período se eliminaron: sólo se conservan las del período habilitado y las del anterior.</p>}
@@ -162,22 +163,22 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
             ))}
           </div>
           <div className="tabla">
-            <table>
+            <table className="fija t-revision">
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
               <tbody>
                 {lista.filter(FILTROS[filtro][1]).map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
                     <td>{m.lote}</td>
                     <td>{m.titular}</td>
-                    <td className="der">{m.anterior ?? '—'}</td>
+                    <td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className="der"><strong><Valor medidor={m} /></strong></td>
-                    <td>{m.lectura && `${fechaHora(m.lectura.tomadaEn)}, ${m.lectura.por}`}</td>
-                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer">Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
+                    <td>{m.lectura && <>{fechaHora(m.lectura.tomadaEn)}<small>{m.lectura.por}</small></>}</td>
+                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer" className="verfoto"><Camera size={18} /> Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>
-                    <td>
+                    <td className="acciones">
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
                       {esMenor(m) && m.lectura.revisada && 'Revisada '}
-                      {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} onClick={() => setAbierto(m.lote)}>{m.lectura ? 'Corregir' : 'Cargar'}</button>}
+                      {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} className="icono" title={m.lectura ? 'Corregir' : 'Cargar'} onClick={() => setAbierto(m.lote)}>{m.lectura ? <Pencil size={18} /> : <Plus size={18} />}</button>}
                     </td>
                   </tr>
                 ))}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
-import { estaCorregida, valorFinal } from '../servicios/valores'
+import { conMiles, estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
@@ -113,9 +113,9 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         <h1>Lote {lote}</h1>
         <p>{medidor.titular}</p>
         <p className="tenue">{nombreMes(mes)} · Hilera {medidor.hilera || '—'}</p>
-        <p className="tenue">Lectura anterior: <strong>{anterior ?? 'sin datos'}</strong></p>
+        <p className="tenue">Lectura anterior: <strong>{conMiles(anterior) ?? 'sin datos'}</strong></p>
         {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
-        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{lectura.valor}</s> y la administración lo corrigió en su planilla: <strong>{valorFinal(medidor)}</strong></p>}
+        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
         {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para mirar.</p>}
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
@@ -124,7 +124,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           Número del medidor
           <input className="numero" inputMode="numeric" autoComplete="off" value={valor} onChange={cambiarValor} disabled={bloqueado} />
         </label>
-        {menor && <p className="aviso">Es menor que la lectura anterior ({anterior}). Revisá el número.</p>}
+        {menor && <p className="aviso">Es menor que la lectura anterior ({conMiles(anterior)}). Revisá el número.</p>}
 
         {imagen && !sinFoto && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
         {!imagen && !pendiente && lectura?.fotoEliminada && <p className="tenue">La foto de este período se eliminó.</p>}
@@ -150,7 +150,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
       <dialog ref={dialogo} aria-labelledby="titulo-menor">
         <form onSubmit={confirmarMenor}>
           <h2 id="titulo-menor">El número es menor que el anterior</h2>
-          <p className="comparar">Anterior: <strong>{anterior}</strong><br />Nuevo: <strong>{numero}</strong></p>
+          <p className="comparar">Anterior: <strong>{conMiles(anterior)}</strong><br />Nuevo: <strong>{conMiles(numero)}</strong></p>
           <label>
             ¿Por qué es menor? La administración lo va a ver.
             <textarea rows={2} maxLength={300} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej.: cambiaron el medidor" required />

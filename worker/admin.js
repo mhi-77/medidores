@@ -75,8 +75,13 @@ export async function cambiarRecorrida(request, env, [lote]) {
 
 export async function listarUsuarios(env) {
   const { results } = await env.DB.prepare('SELECT id, usuario, nombre, rol, activo FROM usuarios ORDER BY activo DESC, nombre').all()
-  return json({ usuarios: results.map((u) => ({ ...u, activo: u.activo === 1 })) })
+  return json({ usuarios: results.map((u) => ({ ...u, activo: u.activo === 1, superusuario: esSuperusuario(u) })) })
 }
+
+// El superusuario maneja todo: nadie le quita el acceso ni la administración, y su
+// contraseña se cambia sólo desde su propia sesión.
+const SUPERUSUARIO = 'mhi'
+const esSuperusuario = (u) => u.usuario.toLowerCase() === SUPERUSUARIO
 
 const validarRol = (rol) => {
   if (rol !== 'lector' && rol !== 'admin') throw new ErrorHttp(400, 'El tipo de usuario no es válido.')
@@ -100,6 +105,9 @@ export async function cambiarUsuario(request, env, actual, [id]) {
   if (!fila) throw new ErrorHttp(404, 'Ese usuario no existe.')
   const rol = datos.rol === undefined ? fila.rol : validarRol(datos.rol)
   const activo = datos.activo === undefined ? fila.activo : Number(Boolean(datos.activo))
+  if (esSuperusuario(fila) && fila.id !== actual.id) {
+    throw new ErrorHttp(403, 'A este usuario sólo lo puede cambiar quien lo usa.')
+  }
   if (fila.id === actual.id && (rol !== 'admin' || !activo)) {
     throw new ErrorHttp(400, 'No podés quitarte a vos el acceso de administración.')
   }

@@ -94,3 +94,54 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog h2 { margin: 0; }
 .comparar { font-size: 1.1rem; }
 .comparar strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+
+button svg, a svg { vertical-align: -3px; flex: none; }
+.solapas button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rotulo { flex-direction: row; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; font-size: 1rem; }
+.rotulo select { flex: 1; min-width: 0; }
+.rotulo + button { min-height: 39.6px; padding-block: 6px; }
+.icono { width: 44px; padding: 6px; }
+.verfoto { white-space: nowrap; color: var(--verde-oscuro); }
+.acciones { text-align: right; white-space: nowrap; }
+.acciones button { min-height: 38px; }
+.acciones button + button { margin-left: 6px; }
+
+/* Anchos de columna. La de Titular, sin ancho, se lleva lo que sobra. */
+.fija { table-layout: fixed; }
+.fija td { overflow-wrap: anywhere; }
+.t-revision { min-width: 1000px; }
+.t-revision th:nth-child(1) { width: 64px; } /* Lote */
+.t-revision th:nth-child(3) { width: 84px; } /* Anterior */
+.t-revision th:nth-child(4) { width: 130px; } /* Lectura */
+.t-revision th:nth-child(5) { width: 130px; } /* Tomada */
+.t-revision th:nth-child(6) { width: 120px; } /* Foto */
+.t-revision th:nth-child(7) { width: 190px; } /* Observación */
+.t-revision th:nth-child(8) { width: 164px; } /* Botones */
+.t-padron th:nth-child(1) { width: 15%; } /* Lote */
+.t-padron th:nth-child(3) { width: 20%; } /* Anterior */
+.t-padron th:nth-child(4) { width: 25%; } /* En la recorrida */
+.t-padron :is(th, td):nth-child(4) { padding-left: 5%; }
+
+.mitades { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 2rem; align-items: start; }
+.mitades.juntas { column-gap: 0.75rem; }
+.mitades h2 { margin-top: 0.25rem; }
+.juntas select { min-height: 44px; }
+
+.titulos, .hilera { display: none; }
+@media (max-width: 700px) {
+  .en-pc { display: none; }
+  .mitades:not(.juntas) { grid-template-columns: 1fr; }
+  .solapas button { flex-direction: column; gap: 2px; font-size: 0.8rem; }
+  .t-padron th:nth-child(1) { width: 56px; }
+  .t-padron th:nth-child(3) { width: 76px; }
+  .t-padron th:nth-child(4) { width: 104px; }
+  .t-padron :is(th, td):nth-child(4) { padding-left: 12px; }
+}
+@media (min-width: 701px) {
+  .lista .en-celular { display: none; }
+  .titulos, .lista button { display: grid; grid-template-columns: 15% 1fr 15% 20%; gap: 0; padding: 8px 4px; } /* Lote, Titular, Hilera, Lectura */
+  .titulos { font-weight: 700; font-size: 0.9rem; }
+  .titulos span:last-child { text-align: right; }
+  .hilera { display: block; }
+  .titulos + .lista { margin-top: -0.75rem; }
+}

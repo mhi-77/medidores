@@ -63,6 +63,22 @@ test('usuarios y permisos', async () => {
   assert.equal((await pedir('admin', 'PATCH', '/api/usuarios/1', { activo: false })).estado, 400)
 })
 
+test('al superusuario sólo lo cambia su propia sesión', async () => {
+  const datos = { usuario: 'mhi', nombre: 'MHI', rol: 'admin', clave: 'secreta2' }
+  const { id } = (await pedir('admin', 'POST', '/api/usuarios', datos)).datos
+  const ruta = `/api/usuarios/${id}`
+  assert.equal((await pedir('mhi', 'POST', '/api/entrar', datos)).estado, 200)
+  for (const cambio of [{ activo: false }, { rol: 'lector' }, { clave: 'otraclave' }]) {
+    assert.equal((await pedir('admin', 'PATCH', ruta, cambio)).estado, 403)
+  }
+  assert.equal((await pedir('mhi', 'GET', '/api/yo')).estado, 200)
+  assert.equal((await pedir('mhi', 'PATCH', ruta, { activo: false })).estado, 400)
+  assert.equal((await pedir('mhi', 'PATCH', ruta, { clave: 'nuevaclave' })).estado, 200)
+  assert.equal((await pedir('mhi', 'POST', '/api/entrar', { usuario: 'mhi', clave: 'nuevaclave' })).estado, 200)
+  const { usuarios } = (await pedir('mhi', 'GET', '/api/usuarios')).datos
+  assert.deepEqual(usuarios.filter((u) => u.superusuario).map((u) => u.usuario), ['mhi'])
+})
+
 test('frena a quien prueba contraseñas', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await pedir('x', 'POST', '/api/entrar', { usuario: 'beto', clave: 'mal' })).estado, 403)
   assert.equal((await pedir('x', 'POST', '/api/entrar', { usuario: 'beto', clave: 'lectura1' })).estado, 429)

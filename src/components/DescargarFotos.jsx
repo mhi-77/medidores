@@ -1,3 +1,4 @@
+import { FolderDown } from 'lucide-react'
 import { useState } from 'react'
 import { api, mensajeDe } from '../servicios/api'
 import { nombreMes } from '../servicios/fechas'
@@ -24,7 +25,7 @@ export default function DescargarFotos({ mes, cantidad }) {
 
   return (
     <>
-      <button type="button" onClick={descargar} disabled={Boolean(avance)}>{avance || `Descargar las fotos de ${nombreMes(mes)} (${cantidad})`}</button>
+      <button type="button" onClick={descargar} disabled={Boolean(avance)}><FolderDown size={18} /> {avance || `Descargar las fotos de ${nombreMes(mes)} (${cantidad})`}</button>
       {resultado && <p className={`aviso ${resultado.malo ? 'malo' : 'bueno'}`} role="status">{resultado.texto}</p>}
     </>
   )

@@ -8,3 +8,6 @@ export const estaCorregida = (m) => Boolean(m.lectura) && valorFinal(m) !== m.le
 export const fotoDe = (m) => m.lectura?.foto ?? null
 
 export const esMenor = (m) => Boolean(m.lectura) && m.anterior !== null && valorFinal(m) < m.anterior
+
+// 12345 → 12.345. Sólo para mostrar: al escribir, copiar y exportar va sin punto.
+export const conMiles = (n) => n === null || n === undefined ? n : n.toLocaleString('es-AR')

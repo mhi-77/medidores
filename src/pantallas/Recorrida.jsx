@@ -3,6 +3,7 @@ import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
+import { conMiles } from '../servicios/valores'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
@@ -191,12 +192,12 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       <div className="fila">
         {habilitado && ultimoCerrado
           ? (
-              <select aria-label="Período" value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
+              <label className="rotulo">Período<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
                 <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo mirar)</option>
-              </select>
+              </select></label>
             )
-          : <strong className="periodo">{nombreMes(mes)}</strong>}
+          : <span className="periodo">Período <strong>{nombreMes(mes)}</strong></span>}
         <strong className="progreso">{hechos} de {medidores.length}</strong>
       </div>
 
@@ -228,14 +229,16 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
         ))}
       </div>
 
+      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Hilera</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
           <li key={m.lote}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
-              <span className="titular">{m.titular}<small>Hilera {m.hilera || '—'}</small></span>
+              <span className="titular">{m.titular}<small className="en-celular">Hilera {m.hilera || '—'}</small></span>
+              <span className="hilera">{m.hilera || '—'}</span>
               <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
-                {m.pendiente ? m.pendiente.valor : m.borrando ? '—' : <Valor medidor={m} />}
+                {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
                 {m.pendiente && <small>sin enviar</small>}
                 {m.borrando && <small>borrada, sin enviar</small>}
               </span>

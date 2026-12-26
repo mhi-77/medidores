@@ -4,6 +4,7 @@ App web para tomar las lecturas de los medidores de luz del club. Se carga el n�
 
 - **Quienes toman lecturas** recorren los lotes desde el celular. Sin señal, las lecturas y fotos quedan guardadas en el celular y se envían solas cuando vuelve.
 - **La administración** pega cada mes la tabla de estados de su Excel de cobros (de ahí salen el padrón y la lectura anterior), revisa lecturas y fotos, cierra el período, crea usuarios y copia la columna con las lecturas para pegarla en ese Excel.
+- **El superusuario** (`mhi`) es de la administración, pero nadie le puede quitar el acceso y su contraseña se cambia sólo desde su propia sesión. Si se olvida, hay que cambiarla en la base.
 
 El **período** que se carga lo habilita la administración y no depende de la fecha: en diciembre se pueden estar tomando los estados de noviembre. El primero se elige una vez; al cerrar uno no queda ninguno habilitado, y el siguiente se habilita al importar el padrón (o, en casos excepcionales, sin importar). Un período cerrado no se corrige, tampoco desde la administración: hay que reabrir el último.
 

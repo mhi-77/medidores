@@ -1,3 +1,4 @@
+import { ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import Login from './components/Login'
 import ElegirPeriodo from './pantallas/ElegirPeriodo'
@@ -10,10 +11,10 @@ import { api, ErrorApi, mensajeDe } from './servicios/api'
 import { borrarCopia, guardarCopia, leerCola, leerCopia } from './servicios/almacen'
 
 const SECCIONES = [
-  ['recorrida', 'Recorrida'],
-  ['revision', 'Revisión'],
-  ['padron', 'Padrón'],
-  ['usuarios', 'Usuarios'],
+  ['recorrida', 'Recorrida', ClipboardList],
+  ['revision', 'Revisión', ListChecks],
+  ['padron', 'Padrón', TableProperties],
+  ['usuarios', 'Usuarios', Users],
 ]
 
 export default function App() {
@@ -96,12 +97,12 @@ export default function App() {
       <header className="barra">
         <strong>⚡ Medidores</strong>
         <span className="tenue">{usuario.nombre}</span>
-        <button className="enlace" onClick={salir}>Salir</button>
+        <button className="enlace" onClick={salir}><LogOut size={16} aria-hidden /> Salir</button>
       </header>
       {esAdmin && (
         <nav className="solapas">
-          {SECCIONES.map(([id, nombre]) => (
-            <button key={id} aria-current={seccion === id ? 'page' : undefined} onClick={() => setSeccion(id)}>{nombre}</button>
+          {SECCIONES.map(([id, nombre, Icono]) => (
+            <button key={id} aria-current={seccion === id ? 'page' : undefined} onClick={() => setSeccion(id)}><Icono size={18} aria-hidden />{nombre}</button>
           ))}
         </nav>
       )}
