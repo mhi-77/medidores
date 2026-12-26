@@ -132,7 +132,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   return (
     <>
       <div className="fila">
-        <label className="rotulo">Período<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+        <label className="rotulo">Período:<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
           {[habilitado, ...cerrados].filter(Boolean).map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
         </select></label>
         <button onClick={cargar} aria-label="Actualizar"><RefreshCw size={18} /><span className="en-pc"> Actualizar</span></button>

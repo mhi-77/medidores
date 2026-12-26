@@ -4,6 +4,7 @@
   --texto: #222;
   --tenue: #666;
   --borde: #ddd;
+  --filtros: 1rem; /* rótulos y botones de Recorrida */
   font: 16px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: #fff;
@@ -52,12 +53,15 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .fila > select, .fila > input { flex: 1; min-width: 0; }
 .fila > .principal { flex: 1 0 auto; }
-.periodo { flex: 1; font-size: 1.1rem; }
-.progreso { white-space: nowrap; }
+.periodo { flex: 1; font-size: var(--filtros); }
+.progreso { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+/* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. */
+.progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .filtros button { border-radius: 12px; font-size: 0.9rem; min-height: 39.6px; padding-block: 6px; }
 .grupos { display: flex; flex-wrap: wrap; gap: 6px 2rem; }
-.grupos .filtros { align-items: center; }
+.grupos .filtros { align-items: center; font-size: var(--filtros); }
+.grupos .filtros button { font-size: inherit; }
 .grupos .filtros > span { margin-right: 2px; }
 .cargados { color: var(--verde-oscuro); }
 .pendientes { color: #92400e; }
@@ -118,7 +122,7 @@ dialog h2 { margin: 0; }
 
 button svg, a svg { vertical-align: -3px; flex: none; }
 .solapas button { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.rotulo { flex-direction: row; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; font-size: 1rem; }
+.rotulo { flex-direction: row; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; font-size: var(--filtros); }
 .rotulo select { flex: 1; min-width: 0; }
 .rotulo + button { min-height: 39.6px; padding-block: 6px; }
 .icono { width: 44px; padding: 6px; }
@@ -151,11 +155,12 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 
 .titulos, .calle { display: none; }
 @media (max-width: 700px) {
+  :root { --filtros: clamp(0.8rem, 4.6vw - 3.6px, 1rem); } /* para que entren en una fila en celulares angostos */
   .en-pc { display: none; }
   .grupos { flex-direction: column; }
   .grupos .filtros { flex-wrap: nowrap; gap: 5px; }
-  .grupos .filtros > span { width: 58px; }
-  .grupos .filtros button { padding-inline: 9px; white-space: nowrap; }
+  .grupos .filtros > span { width: 3.9em; }
+  .grupos .filtros button { padding-inline: 8px; white-space: nowrap; }
   select { padding-left: 8px; padding-right: 26px; background-position: right 7px center; }
   .mitades:not(.juntas) { grid-template-columns: 1fr; }
   .solapas button { flex-direction: column; gap: 2px; font-size: 0.8rem; }
@@ -174,8 +179,4 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .titulos span:last-child { text-align: right; }
   .calle { display: block; }
   .titulos + .lista { margin-top: -0.75rem; }
-}
-@media (max-width: 411px) {
-  .grupos .filtros > span { width: 50px; font-size: 0.9rem; }
-  .grupos .filtros button { font-size: 0.8rem; padding-inline: 7px; }
 }

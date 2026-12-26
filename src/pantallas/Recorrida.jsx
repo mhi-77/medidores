@@ -197,13 +197,13 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       <div className="fila">
         {habilitado && ultimoCerrado
           ? (
-              <label className="rotulo">Período<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
+              <label className="rotulo">Período:<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
                 <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo ver)</option>
               </select></label>
             )
-          : <span className="periodo">Período <strong>{nombreMes(mes)}</strong></span>}
-        <strong className="progreso">{hechos} de {medidores.length}</strong>
+          : <span className="periodo">Período: <strong>{nombreMes(mes)}</strong></span>}
+        <strong className="progreso" data-final={`${medidores.length} de ${medidores.length}`}>{hechos} de {medidores.length}</strong>
       </div>
 
       {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para ver.' : 'Este período está cerrado y es sólo para ver. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, reabrilo en Revisión.'}</p>}
@@ -228,7 +228,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       <div className="grupos">
         {calles.length > 1 && (
           <div className="filtros" role="group" aria-label="Calle">
-            <span>Calle</span>
+            <span>Calle:</span>
             <button aria-pressed={!calle} onClick={() => setCalle('')}>Todas</button>
             {calles.map(([numero, nombre]) => (
               <button key={numero} aria-pressed={calle === numero} onClick={() => setCalle(numero)}>{numero} · {nombre}</button>
@@ -236,7 +236,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           </div>
         )}
         <div className="filtros" role="group" aria-label="Mostrar">
-          <span>Mostrar</span>
+          <span>Mostrar:</span>
           {MOSTRAR.map(([id, nombre, Icono]) => (
             <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre}</button>
           ))}
