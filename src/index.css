@@ -81,6 +81,12 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); 
 .der { text-align: right; font-variant-numeric: tabular-nums; }
 .revisar { background: #fffbeb; }
 .usuarios { list-style: none; padding: 0; }
+.usuarios button { min-height: 36px; padding: 4px 10px; font-size: 0.9rem; }
+.usuarios input { min-height: 36px; padding-block: 4px; }
+.usuarios form { flex-flow: row nowrap; }
+.usuarios .fila > .principal { flex: none; }
+.quitar:enabled svg { color: #b71c1c; }
+.devolver:enabled svg { color: var(--verde-oscuro); }
 .usuarios li { padding: 10px 0; border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
 .pegar { font: inherit; width: 100%; padding: 14px; border: 2px dashed var(--verde); border-radius: 8px; resize: none; text-align: center; }
 .boton-archivo { position: relative; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
@@ -127,7 +133,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .mitades { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 2rem; align-items: start; }
 .mitades.juntas { column-gap: 0.75rem; }
 .mitades h2 { margin-top: 0.25rem; }
-.juntas select { min-height: 44px; }
+.juntas :is(input, select) { min-height: 36px; padding-block: 4px; }
 
 .titulos, .hilera { display: none; }
 @media (max-width: 700px) {

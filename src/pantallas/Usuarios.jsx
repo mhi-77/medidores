@@ -89,18 +89,15 @@ export default function Usuarios({ actual }) {
               {usuarios.filter((u) => u.rol === rol).map((u) => (
                 <li key={u.id}>
                   <div><strong>{u.nombre}</strong> <span className="tenue">{u.usuario}{u.superusuario && ' · Superusuario'}{!u.activo && ' · Sin acceso'}</span></div>
-                  {(u.id === actual.id || !u.superusuario) && (
-                    <div className="fila">
-                      <button onClick={() => setCambiando(cambiando === u.id ? null : u.id)}><KeyRound size={18} /> Cambiar contraseña</button>
-                      {u.id !== actual.id && (
-                        <button onClick={() => setConfirmar(u)}>{u.activo ? <UserX size={18} /> : <UserCheck size={18} />} {u.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
-                      )}
-                    </div>
-                  )}
+                  <div className="fila">
+                    <button disabled={u.superusuario && u.id !== actual.id} onClick={() => setCambiando(cambiando === u.id ? null : u.id)}><KeyRound size={18} /> Cambiar contraseña</button>
+                    <button className={u.activo ? 'quitar' : 'devolver'} disabled={u.superusuario || u.id === actual.id} onClick={() => setConfirmar(u)}>{u.activo ? <UserX size={18} /> : <UserCheck size={18} />} {u.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
+                  </div>
                   {cambiando === u.id && (
                     <form className="fila" onSubmit={cambiarClave}>
                       <input name="clave" type="password" autoComplete="new-password" minLength={6} placeholder="Contraseña nueva" aria-label="Contraseña nueva" required />
                       <button className="principal">Guardar</button>
+                      <button type="button" onClick={() => setCambiando(null)}>Cancelar</button>
                     </form>
                   )}
                 </li>
