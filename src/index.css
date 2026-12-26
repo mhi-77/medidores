@@ -55,8 +55,6 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .fila > .principal { flex: 1 0 auto; }
 .periodo { flex: 1; font-size: var(--filtros); }
 .progreso { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-/* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. */
-.progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .filtros button { border-radius: 12px; font-size: 0.9rem; min-height: 39.6px; padding-block: 6px; }
 .grupos { display: flex; flex-wrap: wrap; gap: 6px 2rem; }
@@ -173,6 +171,8 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .t-padron .tilde .tenue { font-size: 0.8rem; }
 }
 @media (min-width: 701px) {
+  /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
+  .progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
   .lista .en-celular { display: none; }
   .titulos, .lista button { display: grid; grid-template-columns: 15% 1fr 18% 20%; gap: 0; padding: 8px 4px; } /* Lote, Titular, Calle, Lectura */
   .titulos { font-weight: 700; font-size: 0.9rem; }
