@@ -157,7 +157,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   :root { --filtros: clamp(0.8rem, 4.6vw - 3.6px, 1rem); } /* para que entren en una fila en celulares angostos */
   .en-pc { display: none; }
   /* Período, búsqueda y filtros quedan a la vista al bajar la lista. Los márgenes negativos tapan el de main. */
-  .fijo { position: sticky; top: 0; z-index: 1; background: #fff; margin: -1rem -1rem -0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--borde); }
+  .fijo { position: sticky; top: 0; z-index: 1; background: #fff; margin: -1rem -1rem -0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid #999; box-shadow: 0 4px 10px rgb(90 90 90 / 0.3); }
   .fijo + .aviso { margin-top: 0.75rem; }
   .fijo + .lista { border-top: 0; }
   .grupos { flex-direction: column; }
