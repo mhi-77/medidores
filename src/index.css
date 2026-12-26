@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 900px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+main { max-width: 1080px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
 h1 { font-size: 1.3rem; margin: 0; }
 h2 { font-size: 1.05rem; margin: 1rem 0 0; }
 p { margin: 0; }
@@ -39,10 +39,10 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .malo { background: #fff3f3; border-color: #ffcdd2; color: #b71c1c; }
 .bueno { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 
-.barra { display: flex; align-items: center; gap: 0.75rem; padding: 4px 1rem; border-bottom: 1px solid var(--borde); max-width: 900px; margin: 0 auto; }
+.barra { display: flex; align-items: center; gap: 0.75rem; padding: 4px 1rem; border-bottom: 1px solid var(--borde); max-width: 1080px; margin: 0 auto; }
 .barra .tenue { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra .enlace { align-self: center; }
-.solapas { display: flex; max-width: 900px; margin: 0 auto; border-bottom: 1px solid var(--borde); }
+.solapas { display: flex; max-width: 1080px; margin: 0 auto; border-bottom: 1px solid var(--borde); }
 .solapas button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 2px; font-size: 0.9rem; }
 .solapas [aria-current] { border-color: var(--verde); font-weight: 600; }
 
