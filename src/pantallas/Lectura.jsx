@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ErrorApi, mensajeDe } from '../servicios/api'
+import { fechaHora, nombreMes } from '../servicios/fechas'
+import { nombreCalle } from '../servicios/calles'
+import { conMiles, estaCorregida, valorFinal } from '../servicios/valores'
+import { prepararFoto } from '../servicios/foto'
+
+const BORRADOR = 'borrador'
+
+// El número a medio cargar se guarda, por si el celular cierra la app al abrir la cámara.
+function leerBorrador(mes, lote) {
+  try {
+    const b = JSON.parse(localStorage.getItem(BORRADOR))
+    return b?.mes === mes && b.lote === lote ? b.valor : null
+  } catch {
+    return null
+  }
+}
+
+export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, onBorrar, onVolver }) {
+  const { lote, anterior, lectura, pendiente } = medidor
+  const cargada = pendiente ?? lectura
+  const [valor, setValor] = useState(() => leerBorrador(mes, lote) ?? String(pendiente ? pendiente.valor : valorFinal(medidor) ?? ''))
+  const [foto, setFoto] = useState(null)
+  const [preparando, setPreparando] = useState(false)
+  const [sinFoto, setSinFoto] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [observacion, setObservacion] = useState(cargada?.observacion ?? '')
+  const [guardando, setGuardando] = useState(false)
+  const dialogo = useRef(null)
+  const [error, setError] = useState('')
+
+  const fotoLocal = foto ?? pendiente?.foto
+  const url = useMemo(() => fotoLocal && URL.createObjectURL(new Blob([fotoLocal.datos], { type: fotoLocal.tipo })), [fotoLocal])
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+  const imagen = url ?? (pendiente?.sinFoto ? null : lectura?.foto)
+
+  const numero = valor === '' ? null : Number(valor)
+  const menor = numero !== null && anterior !== null && numero < anterior
+  const respaldo = sinFoto ? motivo.trim() : foto || cargada
+  const faltan = [
+    numero === null && 'el número del medidor',
+    !respaldo && (sinFoto ? 'el motivo por el que no pudiste sacar la foto' : 'la foto (o marcá "No pude sacar la foto" y poné el motivo)'),
+  ].filter(Boolean)
+
+  function cambiarValor(e) {
+    const nuevo = e.target.value.replace(/\D/g, '').slice(0, 8)
+    setValor(nuevo)
+    localStorage.setItem(BORRADOR, JSON.stringify({ mes, lote, valor: nuevo }))
+  }
+
+  async function elegirFoto(e) {
+    const archivo = e.target.files[0]
+    e.target.value = '' // permite volver a elegir la misma foto
+    if (!archivo) return
+    setPreparando(true)
+    setError('')
+    try {
+      setFoto(await prepararFoto(archivo))
+      setSinFoto(false)
+    } catch {
+      setError('No se pudo leer la foto. Probá sacarla de nuevo.')
+    }
+    setPreparando(false)
+  }
+
+  function intentarGuardar(e) {
+    e.preventDefault()
+    if (faltan.length) {
+      setError(`Para guardar falta ${faltan.join(' y ')}.`)
+      return
+    }
+    setError('')
+    if (menor) dialogo.current.showModal()
+    else guardar()
+  }
+
+  function confirmarMenor(e) {
+    e.preventDefault()
+    if (!observacion.trim()) return
+    dialogo.current.close()
+    guardar()
+  }
+
+  async function borrar() {
+    if (!window.confirm(`Se borran el número y la foto del lote ${lote} de ${nombreMes(mes)}. ¿Borrar la lectura?`)) return
+    try {
+      await onBorrar()
+      localStorage.removeItem(BORRADOR)
+    } catch (err) {
+      setError(mensajeDe(err))
+    }
+  }
+
+  async function guardar() {
+    setGuardando(true)
+    setError('')
+    try {
+      await onGuardar({ valor: numero, foto: sinFoto ? null : foto, sinFoto: sinFoto ? motivo.trim() : null, observacion: menor ? observacion.trim() : null })
+      localStorage.removeItem(BORRADOR)
+    } catch (err) {
+      console.error(err)
+      setError(err instanceof ErrorApi || err.name === 'TimeoutError' || err instanceof TypeError
+        ? mensajeDe(err)
+        : 'No se pudo guardar en el celular. Fijate si tiene espacio libre y probá de nuevo.')
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="lectura">
+      <form onSubmit={intentarGuardar} noValidate>
+        <button type="button" className="enlace" onClick={onVolver}>← Volver a la lista</button>
+        <h1>Lote {lote}</h1>
+        <p>{medidor.titular}</p>
+        <p className="tenue">{nombreMes(mes)} · {nombreCalle(medidor.calle)}</p>
+        <p className="tenue">Lectura anterior: <strong>{conMiles(anterior) ?? 'sin datos'}</strong></p>
+        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
+        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
+        {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
+        {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para ver.</p>}
+        {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
+
+        <label>
+          Número del medidor
+          <input className="numero" inputMode="numeric" autoComplete="off" value={valor} onChange={cambiarValor} disabled={bloqueado} />
+        </label>
+        {menor && <p className="aviso">Es menor que la lectura anterior ({conMiles(anterior)}). Revisá el número.</p>}
+
+        {imagen && !sinFoto && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
+        {!imagen && !pendiente && lectura?.fotoEliminada && <p className="tenue">La foto de este período se eliminó.</p>}
+        {!imagen && cargada?.sinFoto && !sinFoto && <p className="tenue">Sin foto: {cargada.sinFoto}</p>}
+        {!bloqueado && (
+          <>
+            <label className={`boton ${preparando ? 'inactivo' : ''}`}>
+              {preparando ? 'Preparando la foto…' : imagen ? '📷 Cambiar la foto' : '📷 Sacar la foto'}
+              <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
+            </label>
+            <label className="tilde">
+              <input type="checkbox" checked={sinFoto} onChange={(e) => setSinFoto(e.target.checked)} />
+              No pude sacar la foto
+            </label>
+            {sinFoto && <label>Motivo<input value={motivo} maxLength={120} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: tapa trabada" /></label>}
+            {error && <p className="aviso malo" role="alert">{error}</p>}
+            <button className="principal" disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
+            {cargada && <button type="button" className="borrar" onClick={borrar} disabled={guardando}>Borrar lectura</button>}
+          </>
+        )}
+      </form>
+
+      <dialog ref={dialogo} aria-labelledby="titulo-menor">
+        <form onSubmit={confirmarMenor}>
+          <h2 id="titulo-menor">El número es menor que el anterior</h2>
+          <p className="comparar">Anterior: <strong>{conMiles(anterior)}</strong><br />Nuevo: <strong>{conMiles(numero)}</strong></p>
+          <label>
+            ¿Por qué es menor? La administración lo va a ver.
+            <textarea rows={2} maxLength={300} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej.: cambiaron el medidor" required />
+          </label>
+          <button type="button" onClick={() => dialogo.current.close()}>Volver y corregir</button>
+          <button className="peligro">Guardar igual</button>
+        </form>
+      </dialog>
+    </div>
+  )
+}

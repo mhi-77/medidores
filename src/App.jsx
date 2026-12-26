@@ -1,51 +1,112 @@
-import { useState } from 'react'
+import { ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import Login from './components/Login'
-import Inicio from './components/Inicio'
-import Captura from './components/Captura'
-import Lista from './components/Lista'
-import './App.css'
+import ElegirPeriodo from './pantallas/ElegirPeriodo'
+import Padron from './pantallas/Padron'
+import Recorrida from './pantallas/Recorrida'
+import Revision from './pantallas/Revision'
+import Usuarios from './pantallas/Usuarios'
+import { proximoPeriodo } from './servicios/fechas'
+import { api, ErrorApi, mensajeDe } from './servicios/api'
+import { borrarCopia, guardarCopia, leerCola, leerCopia } from './servicios/almacen'
+
+const SECCIONES = [
+  ['recorrida', 'Recorrida', ClipboardList],
+  ['revision', 'Revisión', ListChecks],
+  ['padron', 'Padrón', TableProperties],
+  ['usuarios', 'Usuarios', Users],
+]
 
 export default function App() {
-  const [token, setToken] = useState(null)
-  const [pantalla, setPantalla] = useState('inicio')
-  const [socios, setSocios] = useState([])
-  const [lecturas, setLecturas] = useState([])
-  const [socioActual, setSocioActual] = useState(null)
+  // undefined: todavía no se sabe; null: hay que ingresar
+  const [usuario, setUsuario] = useState(undefined)
+  // { habilitado, cerrados }: qué período se carga y cuáles ya se cerraron
+  const [periodos, setPeriodos] = useState(null)
+  const [primerUso, setPrimerUso] = useState(false)
+  const [seccion, setSeccion] = useState('recorrida')
 
-  if (!token) {
-    return <Login onLogin={setToken} />
+  // Queda guardado: sin señal se usa el último período que se conoció.
+  const actualizarPeriodos = useCallback((nuevos) => {
+    guardarCopia('periodos', nuevos)
+    setPeriodos(nuevos)
+  }, [])
+
+  const ingresar = useCallback((datos) => {
+    guardarCopia('usuario', datos.usuario)
+    actualizarPeriodos(datos.periodos)
+    setPrimerUso(false)
+    setUsuario(datos.usuario)
+  }, [actualizarPeriodos])
+
+  const pedirIngreso = useCallback(() => {
+    borrarCopia('usuario')
+    setUsuario(null)
+  }, [])
+
+  useEffect(() => {
+    async function iniciar() {
+      // Primero lo guardado, para abrir al instante aunque no haya señal.
+      const [guardado, periodosGuardados] = await Promise.all([leerCopia('usuario'), leerCopia('periodos')])
+      if (periodosGuardados) setPeriodos(periodosGuardados)
+      if (guardado) setUsuario(guardado)
+      try {
+        ingresar(await api.get('/api/yo'))
+      } catch (error) {
+        if (error instanceof ErrorApi && error.estado === 401) {
+          setPrimerUso(Boolean(error.datos?.primerUso))
+          pedirIngreso()
+        } else if (!guardado) setUsuario(null)
+      }
+    }
+    iniciar()
+  }, [ingresar, pedirIngreso])
+
+  async function salir() {
+    const pendientes = (await leerCola(usuario.id)).length
+    if (pendientes && !window.confirm(`Hay ${pendientes} cambios sin enviar. Quedan guardados en este celular y se envían cuando ${usuario.nombre} vuelva a ingresar. ¿Salir igual?`)) return
+    try {
+      await api.post('/api/salir')
+      pedirIngreso()
+    } catch (error) {
+      window.alert(mensajeDe(error))
+    }
+  }
+
+  if (usuario === undefined) return <p className="centrado tenue">Cargando…</p>
+  if (!usuario) return <Login primerUso={primerUso} onIngreso={ingresar} />
+
+  const esAdmin = usuario.rol === 'admin'
+  const conPeriodo = { usuario, periodos, onPeriodos: actualizarPeriodos }
+
+  function pantalla() {
+    if (esAdmin && seccion === 'usuarios') return <Usuarios actual={usuario} />
+    if (!periodos) return <p className="centrado tenue">Falta recibir el período a cargar. Abrí la app con señal.</p>
+    const proximo = proximoPeriodo(periodos)
+    if (!proximo) {
+      return esAdmin
+        ? <ElegirPeriodo onPeriodos={actualizarPeriodos} />
+        : <p className="centrado tenue">La administración todavía no habilitó un período. Cuando lo haga, recargá la página.</p>
+    }
+    if (esAdmin && seccion === 'revision') return <Revision {...conPeriodo} />
+    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} habilitado={Boolean(periodos.habilitado)} onPeriodos={actualizarPeriodos} />
+    return <Recorrida key={usuario.id} {...conPeriodo} onSinSesion={pedirIngreso} />
   }
 
   return (
-    <div className="app-container">
-      {pantalla === 'inicio' && (
-        <Inicio
-          token={token}
-          socios={socios}
-          setSocios={setSocios}
-          onIniciar={() => setPantalla('captura')}
-        />
+    <>
+      <header className="barra">
+        <strong>⚡ Medidores</strong>
+        <span className="tenue">{usuario.nombre}</span>
+        <button className="enlace" onClick={salir}><LogOut size={16} aria-hidden /> Salir</button>
+      </header>
+      {esAdmin && (
+        <nav className="solapas">
+          {SECCIONES.map(([id, nombre, Icono]) => (
+            <button key={id} aria-current={seccion === id ? 'page' : undefined} onClick={() => setSeccion(id)}><Icono size={18} aria-hidden />{nombre}</button>
+          ))}
+        </nav>
       )}
-      {pantalla === 'captura' && (
-        <Captura
-          token={token}
-          socios={socios}
-          lecturas={lecturas}
-          setLecturas={setLecturas}
-          socioActual={socioActual}
-          setSocioActual={setSocioActual}
-          onVerLista={() => setPantalla('lista')}
-        />
-      )}
-      {pantalla === 'lista' && (
-        <Lista
-          token={token}
-          socios={socios}
-          lecturas={lecturas}
-          setLecturas={setLecturas}
-          onVolver={() => setPantalla('captura')}
-        />
-      )}
-    </div>
+      <main>{pantalla()}</main>
+    </>
   )
 }
