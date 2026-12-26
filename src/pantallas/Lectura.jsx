@@ -117,7 +117,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
         {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
-        {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para mirar.</p>}
+        {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para ver.</p>}
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
 
         <label>

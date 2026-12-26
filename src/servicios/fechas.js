@@ -21,9 +21,10 @@ export const primeroGuardado = (habilitado) => restarMeses(habilitado, 12)
 // Las fotos ocupan mucho más: sólo se conservan las del habilitado y las del anterior.
 export const primeroConFotos = (habilitado) => restarMeses(habilitado, 1)
 
+// '2027-01' → 'Enero 2027'
 export function nombreMes(mes) {
-  const texto = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-  return texto[0].toUpperCase() + texto.slice(1)
+  const texto = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-AR', { month: 'long', timeZone: 'UTC' })
+  return `${texto[0].toUpperCase()}${texto.slice(1)} ${mes.slice(0, 4)}`
 }
 
 export const fechaHora = (ms) =>
