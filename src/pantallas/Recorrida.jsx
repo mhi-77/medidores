@@ -194,7 +194,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           ? (
               <label className="rotulo">Período<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
-                <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo mirar)</option>
+                <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo ver)</option>
               </select></label>
             )
           : <span className="periodo">Período <strong>{nombreMes(mes)}</strong></span>}
