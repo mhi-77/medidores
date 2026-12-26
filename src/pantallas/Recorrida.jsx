@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CircleCheck, Clock } from 'lucide-react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
+import { CALLES, nombreCalle } from '../servicios/calles'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
 import { conMiles } from '../servicios/valores'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
+
+const MOSTRAR = [['cargados', 'Sólo cargados', CircleCheck], ['pendientes', 'Sólo pendientes', Clock]]
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
 
@@ -39,7 +43,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [avisos, setAvisos] = useState([])
   const [enviando, setEnviando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
-  const [hilera, setHilera] = useState('')
+  const [calle, setCalle] = useState('')
   const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
   const altura = useRef(0)
 
@@ -95,8 +99,9 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     sincronizar()
     window.addEventListener('online', conSenal)
     document.addEventListener('visibilitychange', alVolver)
-    // El aviso "online" no es confiable con señal débil: además se reintenta cada un minuto.
-    const reloj = setInterval(() => sincronizar(), 60000)
+    // El aviso "online" no es confiable con señal débil: además se reintenta cada un minuto,
+    // y se trae la planilla por si la administración agregó un lote.
+    const reloj = setInterval(() => sincronizar(!document.hidden), 60000)
     return () => {
       window.removeEventListener('online', conSenal)
       document.removeEventListener('visibilitychange', alVolver)
@@ -180,10 +185,10 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
 
   const cargado = (m) => Boolean(m.lectura || m.pendiente)
   const hechos = medidores.filter(cargado).length
-  const hileras = [...new Set(medidores.map((m) => m.hilera).filter(Boolean))].sort()
+  const calles = CALLES.filter(([numero]) => medidores.some((m) => m.calle === numero))
   const buscado = busqueda.trim().toLowerCase()
   const visibles = medidores.filter((m) =>
-    (!hilera || m.hilera === hilera)
+    (!calle || m.calle === calle)
     && (!solo || cargado(m) === (solo === 'cargados'))
     && (!buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)))
 
@@ -220,23 +225,32 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       )}
 
       <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-      <div className="filtros">
-        {hileras.length > 1 && ['', ...hileras].map((h) => (
-          <button key={h} aria-pressed={hilera === h} onClick={() => setHilera(h)}>{h ? `Hilera ${h}` : 'Todas'}</button>
-        ))}
-        {['cargados', 'pendientes'].map((s) => (
-          <button key={s} aria-pressed={solo === s} onClick={() => setSolo(solo === s ? null : s)}>Sólo {s}</button>
-        ))}
+      <div className="grupos">
+        {calles.length > 1 && (
+          <div className="filtros" role="group" aria-label="Calle">
+            <span>Calle</span>
+            <button aria-pressed={!calle} onClick={() => setCalle('')}>Todas</button>
+            {calles.map(([numero, nombre]) => (
+              <button key={numero} aria-pressed={calle === numero} onClick={() => setCalle(numero)}>{numero} · {nombre}</button>
+            ))}
+          </div>
+        )}
+        <div className="filtros" role="group" aria-label="Mostrar">
+          <span>Mostrar</span>
+          {MOSTRAR.map(([id, nombre, Icono]) => (
+            <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre}</button>
+          ))}
+        </div>
       </div>
 
-      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Hilera</span><span>Lectura</span></div>}
+      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
           <li key={m.lote}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
-              <span className="titular">{m.titular}<small className="en-celular">Hilera {m.hilera || '—'}</small></span>
-              <span className="hilera">{m.hilera || '—'}</span>
+              <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
+              <span className="calle">{nombreCalle(m.calle)}</span>
               <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
                 {m.pendiente && <small>sin enviar</small>}

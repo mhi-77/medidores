@@ -17,9 +17,15 @@ test('reconoce las columnas del club aunque haya un título arriba', () => {
   assert.deepEqual(errores, [])
   assert.equal(previa, 'NOV')
   assert.deepEqual(medidores, [
-    { lote: '1', hilera: 'A', frenteCalle: '1', medidorCalle: '0', socio: '918', titular: 'Socio Uno', anterior: 100, enRecorrida: true },
-    { lote: '129 A', hilera: 'C', frenteCalle: '2', medidorCalle: '1', socio: 'x', titular: 'Socio Dos', anterior: null, enRecorrida: false },
-  ])
+    { lote: '1', hilera: 'A', frenteCalle: '1', medidorCalle: '0', socio: '918', titular: 'Socio Uno', anterior: 100, enRecorrida: false },
+    { lote: '129 A', hilera: 'C', frenteCalle: '2', medidorCalle: '1', socio: 'x', titular: 'Socio Dos', anterior: null, enRecorrida: true },
+  ], 'manda la calle, no si tiene lecturas')
+})
+
+test('"Medidor a calle" tiene que estar y ser 0, 1, 2 o 3', () => {
+  assert.throws(() => interpretarPadron([['LOTE', 'TITULAR', 'NOV'], [1, 'Uno', 5]], '2026-12'), /Falta la columna "Medidor a calle"/)
+  const { errores } = interpretarPadron([[...TITULOS, 'NOV'], ...['', 4, 'x', 3].map((calle, i) => [i + 1, 'A', 1, calle, 9, 'Uno', 5])], '2026-12')
+  assert.deepEqual(errores.map((e) => e.slice(0, 7)), ['Lote 1:', 'Lote 2:', 'Lote 3:'])
 })
 
 test('la anterior sale del mes previo; en enero, de DIC o de ANTES', () => {
@@ -60,17 +66,21 @@ test('sin encabezados conocidos, lo dice', () => {
 })
 
 test('compara con el padrón actual', () => {
-  const base = { socio: '1', titular: 'Uno', anterior: 10, anteriorMes: '2026-11', enRecorrida: true, recorridaManual: false }
+  const base = { socio: '1', titular: 'Uno', anterior: 10, anteriorMes: '2026-11', calle: '1', medidorCalle: '1', enRecorrida: true }
+  const afuera = { enRecorrida: false, calle: '0', medidorCalle: '0' }
   const actuales = [
     { ...base, lote: '1' }, { ...base, lote: '2' }, { ...base, lote: '3', anteriorMes: '2026-10' },
-    { ...base, lote: '4', enRecorrida: true, recorridaManual: true }, { ...base, lote: '5' }, { ...base, lote: '6' },
+    { ...base, lote: '4', calle: '3', recorridaManual: true }, { ...base, lote: '5' }, { ...base, lote: '6' },
+    { ...base, ...afuera, lote: '8' }, { ...base, ...afuera, lote: '9' }, { ...base, lote: '11' },
   ]
   const nuevos = [
     { ...base, lote: '1', titular: 'Otro' }, { ...base, lote: '2', anterior: 12 }, { ...base, lote: '3', anterior: 15 },
-    { ...base, lote: '4', enRecorrida: false }, { ...base, lote: '5', enRecorrida: false }, { ...base, lote: '7' },
+    { ...base, ...afuera, lote: '4' }, { ...base, ...afuera, lote: '5' }, { ...base, lote: '7' }, { ...base, lote: '8' },
+    { ...base, ...afuera, lote: '10' }, { ...base, lote: '11', medidorCalle: '2' },
   ]
-  const lotes = Object.fromEntries(Object.entries(compararPadron(nuevos, actuales, '2026-12')).map(([k, v]) => [k, v.map((m) => m.lote)]))
-  assert.deepEqual(lotes, { altas: ['7'], bajas: ['6'], titulares: ['1'], estados: ['2'], entran: [], salen: ['5'] })
+  const cambios = compararPadron(nuevos, actuales, '2026-12')
+  const lotes = Object.fromEntries(Object.entries(cambios).map(([k, v]) => [k, v.map((m) => m.lote)]))
+  assert.deepEqual(lotes, { entran: ['7', '8'], salen: ['4', '5', '6'], calles: ['11'], altas: ['10'], bajas: ['9'], titulares: ['1'], estados: ['2'] })
 })
 
 test('la columna para pegar tiene una celda por lote del padrón', () => {

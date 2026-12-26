@@ -31,19 +31,20 @@ export async function importarPadron(request, env, ctx) {
     if (anterior !== null && (!Number.isInteger(anterior) || anterior < 0)) {
       throw new ErrorHttp(400, `La lectura anterior del lote ${lote} no es un número entero.`)
     }
+    const medidorCalle = texto(m.medidorCalle, 40)
+    if (!/^[0-3]$/.test(medidorCalle)) throw new ErrorHttp(400, `"Medidor a calle" del lote ${lote} tiene que ser 0, 1, 2 o 3.`)
     return {
-      lote, orden, anterior,
+      lote, orden, anterior, medidorCalle,
       hilera: texto(m.hilera, 20),
       frenteCalle: texto(m.frenteCalle, 40),
-      medidorCalle: texto(m.medidorCalle, 40),
       socio: texto(m.socio, 20),
       titular: texto(m.titular),
-      enRecorrida: m.enRecorrida === false ? 0 : 1,
+      enRecorrida: medidorCalle === '0' ? 0 : 1,
     }
   })
   const datos = JSON.stringify(filas)
   await env.DB.batch([
-    env.DB.prepare('UPDATE medidores SET activo = 0'),
+    env.DB.prepare('UPDATE medidores SET activo = 0, recorrida_manual = NULL, calle_manual = NULL'),
     env.DB.prepare(
       `INSERT INTO medidores (lote, orden, hilera, frente_calle, medidor_calle, socio, titular, en_recorrida)
        SELECT value ->> 'lote', value ->> 'orden', value ->> 'hilera', value ->> 'frenteCalle',
@@ -66,10 +67,14 @@ export async function importarPadron(request, env, ctx) {
 }
 
 export async function cambiarRecorrida(request, env, [lote]) {
-  const { enRecorrida } = await leerJson(request)
-  const { meta } = await env.DB.prepare('UPDATE medidores SET recorrida_manual = NULLIF(?, en_recorrida) WHERE lote = ?')
-    .bind(Number(Boolean(enRecorrida)), lote).run()
-  if (!meta.changes) throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  const { enRecorrida, calle } = await leerJson(request)
+  const medidor = await env.DB.prepare('SELECT medidor_calle FROM medidores WHERE lote = ? AND activo = 1').bind(lote).first()
+  if (!medidor) throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  // Si la planilla dice que no tiene medidor, para agregarlo hay que decir en qué calle está.
+  const faltaCalle = Boolean(enRecorrida) && medidor.medidor_calle === '0'
+  if (faltaCalle && !['1', '2', '3'].includes(calle)) throw new ErrorHttp(400, 'Falta la calle del medidor.')
+  await env.DB.prepare('UPDATE medidores SET recorrida_manual = NULLIF(?, en_recorrida), calle_manual = ? WHERE lote = ?')
+    .bind(Number(Boolean(enRecorrida)), faltaCalle ? calle : null, lote).run()
   return json({ ok: true })
 }
 

@@ -46,7 +46,7 @@ export async function planilla(env, mes) {
       lote: f.lote,
       hilera: f.hilera,
       frenteCalle: f.frente_calle,
-      medidorCalle: f.medidor_calle,
+      calle: f.calle_manual ?? f.medidor_calle,
       socio: f.socio,
       titular: f.titular,
       anterior: f.anterior,

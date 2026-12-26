@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
+import { nombreCalle } from '../servicios/calles'
 import { conMiles, estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
@@ -112,7 +113,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         <button type="button" className="enlace" onClick={onVolver}>← Volver a la lista</button>
         <h1>Lote {lote}</h1>
         <p>{medidor.titular}</p>
-        <p className="tenue">{nombreMes(mes)} · Hilera {medidor.hilera || '—'}</p>
+        <p className="tenue">{nombreMes(mes)} · {nombreCalle(medidor.calle)}</p>
         <p className="tenue">Lectura anterior: <strong>{conMiles(anterior) ?? 'sin datos'}</strong></p>
         {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
         {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}

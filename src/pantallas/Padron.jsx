@@ -1,22 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import ElegirCalle from '../components/ElegirCalle'
+import ResumenImportacion from '../components/ResumenImportacion'
 import ConfirmarHabilitar from '../components/ConfirmarHabilitar'
 import { api, mensajeDe } from '../servicios/api'
+import { nombreCalle } from '../servicios/calles'
 import { leerFilas } from '../servicios/excel'
 import { conMiles } from '../servicios/valores'
 import { nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
-
-function Cambios({ titulo, lista, children }) {
-  if (!lista.length) return null
-  return (
-    <details open={lista.length <= 10}>
-      <summary>{titulo}: {lista.length}</summary>
-      <ul>{lista.map((m) => <li key={m.lote}>Lote {m.lote}: {children(m)}</li>)}</ul>
-    </details>
-  )
-}
-
-const conSocio = (m) => `${m.titular || 'sin titular'} (socio ${m.socio || '—'})`
 
 export default function Padron({ mes, habilitado, onPeriodos }) {
   const [filas, setFilas] = useState(null)
@@ -25,6 +16,9 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
   const [hecho, setHecho] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [confirmar, setConfirmar] = useState(null)
+  const [agregar, setAgregar] = useState(null)
+  const [busqueda, setBusqueda] = useState('')
+  const buscado = busqueda.trim().toLowerCase()
 
   const cargar = useCallback(async () => {
     try {
@@ -51,7 +45,6 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
     }
   }, [filas, mes])
   const cambios = nuevo && !nuevo.errores.length && actual?.length ? compararPadron(nuevo.medidores, actual, mes) : null
-  const sinEstado = nuevo?.medidores.filter((m) => m.enRecorrida && m.anterior === null) ?? []
 
   function recibir(nuevas) {
     setHecho('')
@@ -117,10 +110,11 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
     setOcupado(false)
   }
 
-  async function cambiarRecorrida(m) {
+  async function cambiarRecorrida(m, calle) {
+    setAgregar(null)
     setError('')
     try {
-      await api.patch(`/api/padron/${encodeURIComponent(m.lote)}`, { enRecorrida: !m.enRecorrida })
+      await api.patch(`/api/padron/${encodeURIComponent(m.lote)}`, { enRecorrida: !m.enRecorrida, calle })
       await cargar()
     } catch (err) {
       setError(mensajeDe(err))
@@ -133,7 +127,7 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
       {habilitado
         ? <p>Período habilitado: <strong>{nombreMes(mes)}</strong></p>
         : <p className="aviso">No hay un período habilitado. Al importar el padrón se habilita <strong>{nombreMes(mes)}</strong>.</p>}
-      <p>Antes de cada recorrida, en el Excel de cobros seleccioná la tabla de estados con la fila de títulos, copiala y pegala acá. La lectura anterior sale de la columna {columnaDe(restarMeses(mes, 1))}.</p>
+      <p>Antes de cada recorrida, en la pestaña lotes_ESTADO del Excel de cobros, seleccioná la tabla completa de estados cargados, desde la fila de títulos hasta el último lote y todas las columnas hasta DIC. Copiala y pegala acá. La lectura anterior sale de la columna {columnaDe(restarMeses(mes, 1))}.</p>
       <textarea
         className="pegar"
         rows={2}
@@ -154,20 +148,7 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
       )}
       {nuevo && !nuevo.errores.length && actual && (
         <section className="previa">
-          <h2>Antes de confirmar</h2>
-          <p><strong>{nuevo.medidores.length} lotes</strong>: {nuevo.medidores.filter((m) => m.enRecorrida).length} con lecturas en la planilla, que entran en la recorrida, y {nuevo.medidores.filter((m) => !m.enRecorrida).length} sin ninguna, que quedan afuera. Lectura anterior tomada de {nuevo.previa}.</p>
-          {sinEstado.length > 0 && <p className="aviso">{sinEstado.length} lotes de la recorrida no tienen valor en {nuevo.previa}: {sinEstado.map((m) => m.lote).join(', ')}. Les queda el último que tenga la app, si hay.</p>}
-          {cambios && (
-            <>
-              {Object.values(cambios).every((lista) => !lista.length) && <p>No hay cambios respecto del padrón actual.</p>}
-              <Cambios titulo="Lotes nuevos" lista={cambios.altas}>{conSocio}</Cambios>
-              <Cambios titulo="Lotes que se dan de baja (se conservan sus lecturas)" lista={cambios.bajas}>{conSocio}</Cambios>
-              <Cambios titulo="Cambios de titular o socio" lista={cambios.titulares}>{(m) => `${conSocio(m.previo)} → ${conSocio(m)}`}</Cambios>
-              <Cambios titulo={`Estados de ${nuevo.previa} corregidos`} lista={cambios.estados}>{(m) => `${conMiles(m.previo.anterior) ?? '—'} → ${conMiles(m.anterior) ?? '—'}`}</Cambios>
-              <Cambios titulo="Entran en la recorrida" lista={cambios.entran}>{conSocio}</Cambios>
-              <Cambios titulo="Salen de la recorrida" lista={cambios.salen}>{conSocio}</Cambios>
-            </>
-          )}
+          <ResumenImportacion nuevo={nuevo} cambios={cambios} />
           <div className="fila">
             <button className="principal" onClick={() => (habilitado ? importar() : pedirConfirmacion('importar'))} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
             <button onClick={() => setFilas(null)} disabled={ocupado}>Cancelar</button>
@@ -183,19 +164,23 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
         </ConfirmarHabilitar>
       )}
 
+      {agregar && <ElegirCalle medidor={agregar} onElegir={(calle) => cambiarRecorrida(agregar, calle)} onCancelar={() => setAgregar(null)} />}
+
       {!nuevo && actual?.length > 0 && (
         <>
           {!habilitado && <button className="enlace" onClick={() => pedirConfirmacion('sinImportar')} disabled={ocupado}>Habilitar {nombreMes(mes)} sin importar (casos excepcionales)</button>}
           <h2>Padrón actual</h2>
-          <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Lo que cambies con la tilde se mantiene en las próximas importaciones.</p>
+          <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Si falta un lote, buscalo y marcá la tilde. Cada importación vuelve a tomar lo que diga la planilla.</p>
+          <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
           <div className="tabla">
             <table className="fija t-padron">
-              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>En la recorrida</th></tr></thead>
+              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>Calle del medidor</th><th>En la recorrida</th></tr></thead>
               <tbody>
-                {actual.map((m) => (
+                {actual.filter((m) => !buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)).map((m) => (
                   <tr key={m.lote}>
                     <td>{m.lote}</td><td>{m.titular}</td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
-                    <td><label className="tilde"><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => cambiarRecorrida(m)} />{m.recorridaManual && <span className="tenue">a mano</span>}</label></td>
+                    <td>{m.calle === '0' ? <span className="tenue">Sin medidor</span> : nombreCalle(m.calle)}</td>
+                    <td><label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label></td>
                   </tr>
                 ))}
               </tbody>

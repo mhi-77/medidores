@@ -22,7 +22,7 @@ export async function exportarLecturas(mes, medidores) {
   const { default: escribir } = await import('write-excel-file/browser')
   const titulos = ['N° LOTE', 'HILERA', 'Fte a Calle', 'Medidor a Calle', 'N° SOCIO', 'TITULAR', 'LECTURA', 'FECHA', 'OBSERVACIONES']
   const filas = medidores.map((m) => [
-    numeroOTexto(m.lote), m.hilera || null, numeroOTexto(m.frenteCalle), numeroOTexto(m.medidorCalle), numeroOTexto(m.socio), m.titular || null,
+    numeroOTexto(m.lote), m.hilera || null, numeroOTexto(m.frenteCalle), numeroOTexto(m.calle), numeroOTexto(m.socio), m.titular || null,
     valorFinal(m),
     m.lectura ? { value: fechaParaExcel(m.lectura.tomadaEn), type: Date, format: 'dd/mm/yyyy' } : null,
     observacion(m) || null,

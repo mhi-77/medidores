@@ -65,6 +65,8 @@ export function interpretarPadron(filas, mes) {
   })
   if (inicio < 0) throw new Error('No encontré los encabezados. Copiá la tabla incluyendo la fila de títulos, con las columnas "N° LOTE" y "TITULAR".')
 
+  if (columnas.medidorCalle < 0) throw new Error('Falta la columna "Medidor a calle", que indica qué lotes entran en la recorrida.')
+
   const estados = new Map()
   Array.from(filas[inicio]).forEach((celda, i) => {
     const nombre = columnaDeEstado(celda)
@@ -102,16 +104,17 @@ export function interpretarPadron(filas, mes) {
     vistos.add(lote)
     const anterior = leerEstado(fila[estados.get(previa)])
     if (anterior === undefined) errores.push(`Lote ${lote}: "${limpiar(fila[estados.get(previa)])}" en ${previa} no es un número entero.`)
+    const medidorCalle = celda('medidorCalle')
+    if (!/^[0-3]$/.test(medidorCalle)) errores.push(`Lote ${lote}: "Medidor a calle" ${medidorCalle ? `dice "${medidorCalle}"` : 'está vacío'}. Tiene que ser 1, 2, 3 o 0 si no tiene medidor.`)
     medidores.push({
       lote,
       hilera: celda('hilera'),
       frenteCalle: celda('frenteCalle'),
-      medidorCalle: celda('medidorCalle'),
+      medidorCalle,
       socio: celda('socio'),
       titular: celda('titular'),
       anterior: anterior ?? null,
-      // Un lote sin ningún estado en la planilla no tiene medidor que leer.
-      enRecorrida: [...estados.values()].some((c) => limpiar(fila[c])),
+      enRecorrida: medidorCalle !== '0',
     })
   })
   return { medidores, errores, previa }
@@ -122,18 +125,20 @@ export function compararPadron(nuevos, actuales, mes) {
   const antes = new Map(actuales.map((m) => [m.lote, m]))
   const ahora = new Set(nuevos.map((m) => m.lote))
   const mesPrevio = restarMeses(mes, 1)
-  const cambios = { altas: [], bajas: actuales.filter((m) => !ahora.has(m.lote)), titulares: [], estados: [], entran: [], salen: [] }
+  const cambios = { entran: [], salen: [], calles: [], altas: [], bajas: [], titulares: [], estados: [] }
   for (const m of nuevos) {
     const previo = antes.get(m.lote)
-    if (!previo) {
-      cambios.altas.push(m)
-      continue
-    }
+    if (m.enRecorrida && !previo?.enRecorrida) cambios.entran.push({ ...m, previo })
+    else if (!m.enRecorrida && previo?.enRecorrida) cambios.salen.push({ ...m, previo })
+    else if (m.enRecorrida && previo.calle !== m.medidorCalle) cambios.calles.push({ ...m, previo })
+    else if (!previo) cambios.altas.push(m)
+    if (!previo) continue
     if (previo.titular !== m.titular || previo.socio !== m.socio) cambios.titulares.push({ ...m, previo })
     // Sólo es una corrección si la app ya tenía el estado de ese mismo mes.
     if (m.anterior !== null && previo.anteriorMes === mesPrevio && previo.anterior !== m.anterior) cambios.estados.push({ ...m, previo })
-    // Lo elegido a mano con la tilde no cambia al importar.
-    if (!previo.recorridaManual && previo.enRecorrida !== m.enRecorrida) cambios[m.enRecorrida ? 'entran' : 'salen'].push(m)
+  }
+  for (const m of actuales) {
+    if (!ahora.has(m.lote)) cambios[m.enRecorrida ? 'salen' : 'bajas'].push({ ...m, anterior: null, baja: true, previo: m })
   }
   return cambios
 }
