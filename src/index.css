@@ -55,6 +55,7 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .fila > .principal { flex: 1 0 auto; }
 .periodo { flex: 1; font-size: var(--filtros); }
 .progreso { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.fijo { display: flex; flex-direction: column; gap: 0.75rem; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .filtros button { border-radius: 12px; font-size: 0.9rem; min-height: 39.6px; padding-block: 6px; }
 .grupos { display: flex; flex-wrap: wrap; gap: 6px 2rem; }
@@ -155,6 +156,10 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 @media (max-width: 700px) {
   :root { --filtros: clamp(0.8rem, 4.6vw - 3.6px, 1rem); } /* para que entren en una fila en celulares angostos */
   .en-pc { display: none; }
+  /* Período, búsqueda y filtros quedan a la vista al bajar la lista. Los márgenes negativos tapan el de main. */
+  .fijo { position: sticky; top: 0; z-index: 1; background: #fff; margin: -1rem -1rem -0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--borde); }
+  .fijo + .aviso { margin-top: 0.75rem; }
+  .fijo + .lista { border-top: 0; }
   .grupos { flex-direction: column; }
   .grupos .filtros { flex-wrap: nowrap; gap: 5px; }
   .grupos .filtros > span { width: 3.9em; }

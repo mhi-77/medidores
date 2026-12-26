@@ -46,6 +46,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [calle, setCalle] = useState('')
   const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
   const altura = useRef(0)
+  const fijo = useRef(null)
 
   // Si se cambia rápido de período, la respuesta de un pedido viejo puede llegar última: se ignora.
   const ultimoPedido = useRef(0)
@@ -127,6 +128,12 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     window.scrollTo(0, loteAbierto ? 0 : altura.current)
   }, [loteAbierto])
 
+  // Al filtrar o buscar con la lista bajada, se vuelve al primero de los que quedan. En celular
+  // los filtros están siempre a la vista (.fijo).
+  useEffect(() => {
+    if (fijo.current) window.scrollTo(0, Math.min(window.scrollY, fijo.current.parentElement.offsetTop))
+  }, [calle, solo, busqueda])
+
   function abrir(lote) {
     altura.current = window.scrollY
     window.location.assign(`#/${mes}/${encodeURIComponent(lote)}`)
@@ -194,6 +201,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
 
   return (
     <>
+      <div className="fijo" ref={fijo}>
       <div className="fila">
         {habilitado && ultimoCerrado
           ? (
@@ -205,24 +213,6 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           : <span className="periodo">Período: <strong>{nombreMes(mes)}</strong></span>}
         <strong className="progreso" data-final={`${medidores.length} de ${medidores.length}`}>{hechos} de {medidores.length}</strong>
       </div>
-
-      {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para ver.' : 'Este período está cerrado y es sólo para ver. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, reabrilo en Revisión.'}</p>}
-      {error && <p className="aviso malo" role="alert">{error}</p>}
-      {avisos.length > 0 && (
-        <div className="aviso" role="status">
-          {avisos.map((aviso, i) => <p key={i}>{aviso}</p>)}
-          <button className="enlace" onClick={() => setAvisos([])}>Entendido</button>
-        </div>
-      )}
-      {cola.length > 0 && (
-        <div className="aviso" role="status">
-          <p>{cola.length === 1 ? 'Hay 1 cambio guardado en este celular, sin enviar.' : `Hay ${cola.length} cambios guardados en este celular, sin enviar.`}</p>
-          {cola.filter((i) => i.error).map((i) => (
-            <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error} <button className="enlace" onClick={() => descartarCambio(i)}>Descartar</button></p>
-          ))}
-          <button onClick={() => sincronizar()} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
-        </div>
-      )}
 
       <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
       <div className="grupos">
@@ -242,6 +232,25 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           ))}
         </div>
       </div>
+      </div>
+
+      {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para ver.' : 'Este período está cerrado y es sólo para ver. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, reabrilo en Revisión.'}</p>}
+      {error && <p className="aviso malo" role="alert">{error}</p>}
+      {avisos.length > 0 && (
+        <div className="aviso" role="status">
+          {avisos.map((aviso, i) => <p key={i}>{aviso}</p>)}
+          <button className="enlace" onClick={() => setAvisos([])}>Entendido</button>
+        </div>
+      )}
+      {cola.length > 0 && (
+        <div className="aviso" role="status">
+          <p>{cola.length === 1 ? 'Hay 1 cambio guardado en este celular, sin enviar.' : `Hay ${cola.length} cambios guardados en este celular, sin enviar.`}</p>
+          {cola.filter((i) => i.error).map((i) => (
+            <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error} <button className="enlace" onClick={() => descartarCambio(i)}>Descartar</button></p>
+          ))}
+          <button onClick={() => sincronizar()} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
+        </div>
+      )}
 
       {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
       <ul className="lista">
