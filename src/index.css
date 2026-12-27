@@ -198,6 +198,7 @@ dialog h2 { margin: 0; }
 /* Bajo, para que entre con el teclado abierto. */
 .menor { padding: 1rem; }
 .menor h2 { font-size: 1.15rem; }
+.menor label { gap: 10px; }
 .menor .fila button { flex: 1 0 auto; padding-inline: 8px; }
 .comparar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; }
 .comparar span { white-space: nowrap; }
@@ -255,6 +256,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .botones { justify-content: flex-start; }
   .caja .botones button { flex: 1 0 auto; }
   .caja .botones button:last-child { flex-basis: 100%; }
+  .menor { margin-top: 12px; } /* arriba, para que el teclado no lo tape */
   .t-padron th:nth-child(1) { width: 48px; }
   .t-padron th:nth-child(3) { width: 78px; }
   .t-padron th:nth-child(5) { width: 82px; }
