@@ -4,6 +4,8 @@ import { api, mensajeDe } from '../servicios/api'
 import { nombreCalle } from '../servicios/calles'
 import { conMiles } from '../servicios/valores'
 
+const calleDe = (m) => (m.calle === '0' ? 'Sin medidor' : nombreCalle(m.calle))
+
 // Quién está en la recorrida del período que se carga (o del que sigue). Se importa desde "Período".
 export default function Padron({ mes }) {
   const [planilla, setPlanilla] = useState(null)
@@ -51,12 +53,12 @@ export default function Padron({ mes }) {
           <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
           <div className="tabla">
             <table className="fija t-padron">
-              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>Calle del medidor</th><th>En la recorrida</th></tr></thead>
+              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>Calle del medidor</th><th><span className="en-pc">En la recorrida</span><span className="en-celular">Recorrida</span></th></tr></thead>
               <tbody>
                 {actual.filter((m) => !buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)).map((m) => (
                   <tr key={m.lote}>
-                    <td>{m.lote}</td><td>{m.titular}</td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
-                    <td>{m.calle === '0' ? <span className="tenue">Sin medidor</span> : nombreCalle(m.calle)}</td>
+                    <td>{m.lote}</td><td>{m.titular}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
+                    <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
                     <td><label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label></td>
                   </tr>
                 ))}

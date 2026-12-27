@@ -224,17 +224,19 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .caja .botones button { flex: 1 0 auto; }
   .caja .botones button:last-child { flex-basis: 100%; }
   .t-padron th:nth-child(1) { width: 48px; }
-  .t-padron th:nth-child(3) { width: 72px; }
-  .t-padron th:nth-child(4) { width: 84px; }
-  .t-padron th:nth-child(5) { width: 80px; }
-  .t-padron :is(th, td):nth-child(4) { padding-left: 8px; }
+  .t-padron th:nth-child(3) { width: 78px; }
+  .t-padron th:nth-child(5) { width: 82px; }
+  .t-padron :is(th, td):nth-child(4) { display: none; } /* La calle va debajo del nombre */
+  .t-padron :is(th, td):nth-child(5) { padding-left: 14px; padding-right: 0; }
+  .t-padron td { overflow-wrap: break-word; }
+  .t-padron small { display: block; color: var(--tenue); font-size: 0.84rem; }
   .t-padron .tilde { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
   .t-padron .tilde .tenue { font-size: 0.8rem; }
 }
 @media (min-width: 701px) {
   /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
   .progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
-  .lista .en-celular { display: none; }
+  :is(.lista, .t-padron) .en-celular { display: none; }
   .titulos, .lista button { display: grid; grid-template-columns: 15% 1fr 18% 20%; gap: 0; padding: 8px 4px; } /* Lote, Titular, Calle, Lectura */
   .titulos { font-weight: 700; font-size: 0.9rem; }
   .titulos span:last-child { text-align: right; }
