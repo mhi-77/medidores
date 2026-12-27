@@ -182,6 +182,25 @@ test('la anterior sale del mes previo y la revisión se reinicia al corregir', a
   assert.equal((await deLote('1', mes)).lectura.revisada, false)
 })
 
+test('corregir sólo el número no cambia la fecha ni quién leyó; una foto nueva sí', async () => {
+  const mes = '2027-05'
+  await habilitar(mes)
+  const ruta = `/api/lecturas/${mes}/1`
+  const leida = Date.now() - 3 * 864e5
+  await pedir('ana', 'PUT', ruta, { valor: 500, sinFoto: 'x', tomadaEn: leida })
+  await pedir('admin', 'PUT', ruta, { valor: 505 })
+  const { lectura } = await deLote('1', mes)
+  assert.deepEqual([lectura.valor, lectura.tomadaEn, Boolean(lectura.corregidaEn)], [505, leida, true])
+  assert.notEqual(lectura.por, lectura.corregidaPor)
+  assert.equal((await deLote('1', '2027-06')).anteriorTomadaEn, leida)
+  // Una lectura atrasada, posterior a la original pero anterior a la corrección, no la pisa.
+  const tarde = await pedir('beto', 'PUT', ruta, { valor: 501, sinFoto: 'x', tomadaEn: leida + 1000 })
+  assert.equal(tarde.datos.descartada, true)
+  await pedir('ana', 'PUT', ruta, { valor: 506, sinFoto: 'x' })
+  const nueva = (await deLote('1', mes)).lectura
+  assert.ok(nueva.tomadaEn > leida && nueva.corregidaEn === null)
+})
+
 test('el estado corregido en la planilla le gana a la lectura, y la última corrección vale', async () => {
   const mes = '2026-12'
   await habilitar(mes)

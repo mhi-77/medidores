@@ -33,6 +33,12 @@ export const fechaHora = (ms) =>
 // 2/12
 export const diaMes = (ms) => new Date(ms).toLocaleDateString('es-AR', { timeZone: ZONA, day: 'numeric', month: 'numeric' })
 
+// 02/12
+export const diaMesCompleto = (ms) => new Date(ms).toLocaleDateString('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit' })
+
+// Días de calendario entre dos momentos, sin contar la hora.
+export const diasEntre = (desde, hasta) => Math.round((fechaParaExcel(hasta) - fechaParaExcel(desde)) / 864e5)
+
 // Excel no guarda zona horaria: se arma la fecha argentina como si fuera UTC.
 export const fechaParaExcel = (ms) =>
   new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms)}T00:00:00Z`)

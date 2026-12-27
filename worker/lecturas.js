@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 // persona: vale la más nueva. Entre los propios vale el último que llega, para no
 // depender de que el reloj del celular esté bien.
 const hayOtraMasNueva = (previa, usuario, tomadaEn) =>
-  Boolean(previa) && previa.usuario_id !== usuario.id && previa.tomada_en > tomadaEn
+  Boolean(previa) && (previa.corregida_por ?? previa.usuario_id) !== usuario.id && (previa.corregida_en ?? previa.tomada_en) > tomadaEn
 
 
 export async function planilla(env, mes) {
@@ -27,12 +27,15 @@ export async function planilla(env, mes) {
          )
        )
        SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.observacion, l.revisada, u.nombre AS por,
-         p.valor AS anterior, p.mes AS anterior_mes, e.valor AS en_planilla
+         l.corregida_en, c.nombre AS corregida_por,
+         p.valor AS anterior, p.mes AS anterior_mes, a.tomada_en AS anterior_tomada_en, e.valor AS en_planilla
        FROM medidores m
        LEFT JOIN previos p ON p.lote = m.lote AND p.n = 1
+       LEFT JOIN lecturas a ON a.lote = p.lote AND a.mes = p.mes
        LEFT JOIN lecturas l ON l.lote = m.lote AND l.mes = ?1
        LEFT JOIN estados e ON e.lote = m.lote AND e.mes = ?1
        LEFT JOIN usuarios u ON u.id = l.usuario_id
+       LEFT JOIN usuarios c ON c.id = l.corregida_por
        WHERE m.activo = 1 OR l.lote IS NOT NULL
        ORDER BY m.activo DESC, m.orden`,
     ).bind(mes).all(),
@@ -50,6 +53,7 @@ export async function planilla(env, mes) {
       titular: f.titular,
       anterior: f.anterior,
       anteriorMes: f.anterior_mes,
+      anteriorTomadaEn: f.anterior_tomada_en, // null si vino sólo en la planilla, que no trae fechas
       enPlanilla: f.en_planilla, // el estado de este mismo mes, si la planilla ya lo trajo
       enPadron: f.activo === 1,
       enRecorrida: (f.recorrida_manual ?? f.en_recorrida) === 1,
@@ -58,6 +62,8 @@ export async function planilla(env, mes) {
         valor: f.valor,
         tomadaEn: f.tomada_en,
         por: f.por,
+        corregidaEn: f.corregida_en,
+        corregidaPor: f.corregida_por,
         // Cambia con cada foto nueva, así el navegador no muestra una vieja.
         foto: f.foto && f.foto !== FOTO_ELIMINADA ? `/api/fotos/${mes}/${encodeURIComponent(f.lote)}?v=${f.foto.split('/').pop()}` : null,
         fotoEliminada: f.foto === FOTO_ELIMINADA,
@@ -117,6 +123,8 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
 
   let foto = null
   let sinFoto = null
+  let tomada = [usuario.id, tomadaEn]
+  let corregida = [null, null]
   if (fotoId) {
     if (!UUID.test(fotoId)) throw new ErrorHttp(400, 'La foto no es válida.')
     foto = claveFoto(mes, lote, fotoId)
@@ -124,21 +132,24 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
   } else if (texto(datos.sinFoto)) {
     sinFoto = texto(datos.sinFoto)
   } else if (previa) {
-    // Corrección del número solamente: queda la foto (o el motivo) que ya estaba.
+    // Corrección del número solamente: quedan la foto (o el motivo) y la fecha en que se leyó.
     foto = previa.foto
     sinFoto = previa.sin_foto
+    tomada = [previa.usuario_id, previa.tomada_en]
+    corregida = valor === previa.valor ? [previa.corregida_por, previa.corregida_en] : [usuario.id, tomadaEn]
   } else {
     throw new ErrorHttp(400, 'Falta la foto o el motivo por el que no se pudo sacar.')
   }
 
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, foto, sin_foto, observacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, corregida_por, corregida_en, foto, sin_foto, observacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (lote, mes) DO UPDATE SET
          revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
          valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
+         corregida_por = excluded.corregida_por, corregida_en = excluded.corregida_en,
          foto = excluded.foto, sin_foto = excluded.sin_foto, observacion = excluded.observacion`,
-    ).bind(lote, mes, valor, usuario.id, tomadaEn, foto, sinFoto, texto(datos.observacion, 300) || null),
+    ).bind(lote, mes, valor, ...tomada, ...corregida, foto, sinFoto, texto(datos.observacion, 300) || null),
     // Si se corrige en la app un mes que ya se había importado, vale esta corrección.
     env.DB.prepare('DELETE FROM estados WHERE lote = ? AND mes = ?').bind(lote, mes),
   ])

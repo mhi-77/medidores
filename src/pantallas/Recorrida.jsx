@@ -163,12 +163,13 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
 
   async function guardar({ valor, foto, sinFoto, observacion }) {
     const previo = elegido.pendiente
-    // Si sólo se corrige el número, se conserva la foto o el motivo que esperaba envío.
+    // Si sólo se corrige el número, se conserva la foto o el motivo que esperaba envío, con su fecha.
     const mismaFoto = !foto && !sinFoto && previo
     await agregarACola({
       valor,
       foto: mismaFoto ? previo.foto : foto,
       sinFoto: mismaFoto ? previo.sinFoto : sinFoto,
+      ...(mismaFoto && (previo.foto || previo.sinFoto) && { tomadaEn: previo.tomadaEn }),
       observacion,
     })
   }
