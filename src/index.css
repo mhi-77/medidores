@@ -56,6 +56,9 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .solapas { display: flex; max-width: 1080px; margin: 0 auto; border-bottom: 1px solid var(--borde); }
 .solapas button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 2px; font-size: 0.9rem; }
 .solapas [aria-current] { border-color: var(--verde); font-weight: 600; }
+.solapas .aparte { position: relative; }
+.solapas .aparte:not([aria-current]) { color: var(--tenue); }
+.solapas .aparte::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: #bbb; }
 
 .fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .fila > select, .fila > input { flex: 1; min-width: 0; }

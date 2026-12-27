@@ -13,11 +13,15 @@ import { api, ErrorApi, mensajeDe } from './servicios/api'
 import { borrarCopia, guardarCopia, leerCola, leerCopia } from './servicios/almacen'
 
 const SECCIONES = [
-  ['recorrida', 'Recorrida', ClipboardList],
-  ['revision', 'Revisión', ListChecks],
   ['padron', 'Padrón', TableProperties],
+  ['revision', 'Revisión', ListChecks],
   ['usuarios', 'Usuarios', Users],
+  ['recorrida', 'Recorrida', ClipboardList], // va aparte: no es una tarea de la administración
 ]
+
+// Hay un lote abierto (el celular puede recargar la página al volver de la cámara) o lecturas
+// sin enviar, que sólo salen desde Recorrida.
+const estaRecorriendo = async (usuario) => window.location.hash.startsWith('#/') || (await leerCola(usuario.id)).length > 0
 
 export default function App() {
   // undefined: todavía no se sabe; null: hay que ingresar
@@ -25,7 +29,7 @@ export default function App() {
   // { habilitado, cerrados }: qué período se carga y cuáles ya se cerraron
   const [periodos, setPeriodos] = useState(null)
   const [primerUso, setPrimerUso] = useState(false)
-  const [seccion, setSeccion] = useState('recorrida')
+  const [seccion, setSeccion] = useState(null) // sólo administración; null: todavía no se sabe cuál abrir
   const [creditos, setCreditos] = useState(false)
   const [alSalir, setAlSalir] = useState(null) // ventana abierta: { sinEnviar } o { error }
 
@@ -35,16 +39,25 @@ export default function App() {
     setPeriodos(nuevos)
   }, [])
 
+  // Al ingresar, la administración empieza por lo que toca: importar el padrón si no hay un
+  // período habilitado o, si lo hay, revisar cómo viene. Si ya eligió una solapa, queda ésa.
+  const abrirPrimera = useCallback(async (datos) => {
+    const primera = await estaRecorriendo(datos.usuario) ? 'recorrida' : datos.periodos?.habilitado ? 'revision' : 'padron'
+    setSeccion((elegida) => elegida ?? primera)
+  }, [])
+
   const ingresar = useCallback((datos) => {
     guardarCopia('usuario', datos.usuario)
     actualizarPeriodos(datos.periodos)
     setPrimerUso(false)
     setUsuario(datos.usuario)
-  }, [actualizarPeriodos])
+    abrirPrimera(datos)
+  }, [actualizarPeriodos, abrirPrimera])
 
   const pedirIngreso = useCallback(() => {
     borrarCopia('usuario')
     setUsuario(null)
+    setSeccion(null)
   }, [])
 
   useEffect(() => {
@@ -52,18 +65,22 @@ export default function App() {
       // Primero lo guardado, para abrir al instante aunque no haya señal.
       const [guardado, periodosGuardados] = await Promise.all([leerCopia('usuario'), leerCopia('periodos')])
       if (periodosGuardados) setPeriodos(periodosGuardados)
-      if (guardado) setUsuario(guardado)
+      if (guardado) {
+        setUsuario(guardado)
+        if (await estaRecorriendo(guardado)) setSeccion((elegida) => elegida ?? 'recorrida')
+      }
       try {
         ingresar(await api.get('/api/yo'))
       } catch (error) {
         if (error instanceof ErrorApi && error.estado === 401) {
           setPrimerUso(Boolean(error.datos?.primerUso))
           pedirIngreso()
-        } else if (!guardado) setUsuario(null)
+        } else if (guardado) abrirPrimera({ usuario: guardado, periodos: periodosGuardados })
+        else setUsuario(null)
       }
     }
     iniciar()
-  }, [ingresar, pedirIngreso])
+  }, [ingresar, pedirIngreso, abrirPrimera])
 
   async function pedirSalir() {
     const sinEnviar = (await leerCola(usuario.id)).length
@@ -88,6 +105,7 @@ export default function App() {
   const conPeriodo = { usuario, periodos, onPeriodos: actualizarPeriodos }
 
   function pantalla() {
+    if (esAdmin && !seccion) return <p className="centrado tenue">Cargando…</p>
     if (esAdmin && seccion === 'usuarios') return <Usuarios actual={usuario} />
     if (!periodos) return <p className="centrado tenue">Falta recibir el período a cargar. Abrí la app con señal.</p>
     const proximo = proximoPeriodo(periodos)
@@ -111,7 +129,7 @@ export default function App() {
       {esAdmin && (
         <nav className="solapas">
           {SECCIONES.map(([id, nombre, Icono]) => (
-            <button key={id} aria-current={seccion === id ? 'page' : undefined} onClick={() => setSeccion(id)}><Icono size={18} aria-hidden />{nombre}</button>
+            <button key={id} className={id === 'recorrida' ? 'aparte' : undefined} aria-current={seccion === id ? 'page' : undefined} onClick={() => setSeccion(id)}><Icono size={18} aria-hidden />{nombre}</button>
           ))}
         </nav>
       )}
