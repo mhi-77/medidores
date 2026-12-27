@@ -4,11 +4,10 @@ import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
 import { nombreCalle } from '../servicios/calles'
-import { conMiles, estaCorregida, valorFinal } from '../servicios/valores'
+import { CONSUMO_ALTO, conMiles, estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
-const CONSUMO_ALTO = 500 // kWh: desde acá se pide revisar
 
 // El número a medio cargar se guarda, por si el celular cierra la app al abrir la cámara.
 function leerBorrador(mes, lote) {
@@ -190,16 +189,18 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <button type="button">Cerrar</button>
         </dialog>
       )}
-      <dialog ref={dialogo} aria-labelledby="titulo-menor">
+      <dialog ref={dialogo} className="menor" aria-labelledby="titulo-menor">
         <form onSubmit={confirmarMenor}>
           <h2 id="titulo-menor">El número es menor que el anterior</h2>
-          <p className="comparar">Anterior: <strong>{conMiles(anterior)}</strong><br />Nuevo: <strong>{conMiles(numero)}</strong></p>
+          <p className="comparar"><span>Anterior: <strong>{conMiles(anterior)}</strong></span> <span>Nuevo: <strong>{conMiles(numero)}</strong></span></p>
           <label>
             ¿Por qué es menor? La administración lo va a ver.
             <textarea rows={2} maxLength={300} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej.: cambiaron el medidor" required />
           </label>
-          <button type="button" onClick={() => dialogo.current.close()}>Volver y corregir</button>
-          <button className="peligro">Guardar igual</button>
+          <div className="fila">
+            <button type="button" onClick={() => dialogo.current.close()}>Volver y corregir</button>
+            <button className="peligro">Guardar igual</button>
+          </div>
         </form>
       </dialog>
     </div>

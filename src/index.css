@@ -195,8 +195,13 @@ dialog h2 { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rodillos > span > span { animation: none; } }
 .descarte { list-style: none; padding: 0; max-height: 40vh; overflow-y: auto; }
 .descarte li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 6px 0; border-top: 1px solid var(--borde); }
-.comparar { font-size: 1.1rem; }
-.comparar strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+/* Bajo, para que entre con el teclado abierto. */
+.menor { padding: 1rem; }
+.menor h2 { font-size: 1.15rem; }
+.menor .fila button { flex: 1 0 auto; padding-inline: 8px; }
+.comparar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; }
+.comparar span { white-space: nowrap; }
+.comparar strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 
 button svg, a svg { vertical-align: -3px; flex: none; }
 .solapas button { display: flex; align-items: center; justify-content: center; gap: 6px; }

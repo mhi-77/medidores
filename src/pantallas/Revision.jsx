@@ -5,7 +5,7 @@ import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
 import { Camera, Copy, FileSpreadsheet, Pencil, Plus, RefreshCw } from 'lucide-react'
-import { conMiles, esMenor, paraRevisar, valorFinal } from '../servicios/valores'
+import { conMiles, esDudosa, paraRevisar, valorFinal } from '../servicios/valores'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
@@ -152,7 +152,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td>{m.lectura?.observacion}</td>
                     <td className="acciones">
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
-                      {esMenor(m) && m.lectura.revisada && 'Revisada '}
+                      {esDudosa(m) && m.lectura.revisada && 'Revisada '}
                       {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} className="icono" title={m.lectura ? 'Corregir' : 'Cargar'} onClick={() => setAbierto(m.lote)}>{m.lectura ? <Pencil size={18} /> : <Plus size={18} />}</button>}
                     </td>
                   </tr>
