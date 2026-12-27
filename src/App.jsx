@@ -1,6 +1,7 @@
 import { ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import Confirmar from './components/Confirmar'
+import Creditos from './components/Creditos'
 import Login from './components/Login'
 import ElegirPeriodo from './pantallas/ElegirPeriodo'
 import Padron from './pantallas/Padron'
@@ -25,6 +26,7 @@ export default function App() {
   const [periodos, setPeriodos] = useState(null)
   const [primerUso, setPrimerUso] = useState(false)
   const [seccion, setSeccion] = useState('recorrida')
+  const [creditos, setCreditos] = useState(false)
   const [alSalir, setAlSalir] = useState(null) // ventana abierta: { sinEnviar } o { error }
 
   // Queda guardado: sin señal se usa el último período que se conoció.
@@ -102,7 +104,7 @@ export default function App() {
   return (
     <>
       <header className="barra">
-        <strong>⚡ Medidores</strong>
+        <button className="marca" onClick={() => setCreditos(true)}>⚡ Medidores</button>
         <span className="tenue">{usuario.nombre}</span>
         <button className="enlace" onClick={pedirSalir}><LogOut size={16} aria-hidden /> Salir</button>
       </header>
@@ -114,6 +116,7 @@ export default function App() {
         </nav>
       )}
       <main>{pantalla()}</main>
+      {creditos && <Creditos onCerrar={() => setCreditos(false)} />}
       {alSalir?.sinEnviar && (
         <Confirmar titulo={alSalir.sinEnviar === 1 ? '¿Salir con 1 lectura sin enviar?' : `¿Salir con ${alSalir.sinEnviar} lecturas sin enviar?`} aceptar="Salir igual" onAceptar={salir} onCancelar={() => setAlSalir(null)}>
           <p>{alSalir.sinEnviar === 1 ? 'Queda guardada en este celular y se envía' : 'Quedan guardadas en este celular y se envían'} cuando {usuario.nombre} vuelva a ingresar.</p>

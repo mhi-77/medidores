@@ -52,6 +52,7 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .barra { display: flex; align-items: center; gap: 0.75rem; padding: 4px 1rem; border-bottom: 1px solid var(--borde); max-width: 1080px; margin: 0 auto; }
 .barra .tenue { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra .enlace { align-self: center; }
+.marca { border: 0; padding: 0; background: none; font-weight: 700; white-space: nowrap; }
 .solapas { display: flex; max-width: 1080px; margin: 0 auto; border-bottom: 1px solid var(--borde); }
 .solapas button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 2px; font-size: 0.9rem; }
 .solapas [aria-current] { border-color: var(--verde); font-weight: 600; }
@@ -122,6 +123,28 @@ dialog { width: min(420px, calc(100% - 2rem)); border: 0; border-top: 6px solid 
 dialog.tranquilo { border-top-color: var(--verde); }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog h2 { margin: 0; }
+
+/* Créditos: los rodillos giran al abrir y quedan en su letra, que es la última de la tira. */
+.creditos { width: min(360px, calc(100% - 2rem)); padding: 0; }
+.creditos .contenido { position: relative; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px; text-align: center; font-size: 0.86rem; text-wrap: balance; }
+.creditos .cerrar { position: absolute; top: 6px; right: 6px; border: 0; padding: 8px 11px; background: none; color: var(--tenue); }
+.creditos .app { display: flex; align-items: center; justify-content: center; gap: 11px; text-align: left; line-height: 1.25; }
+.creditos .app img { width: 42px; height: 42px; border-radius: 9px; }
+.creditos h2 { font-size: 1.25rem; }
+.creditos .contenido > .tenue { font-size: 0.82rem; }
+.autor { display: flex; flex-direction: column; align-items: center; margin: 6px 0; padding: 14px 14px 10px; border: 1px solid #cfd6d3; border-radius: 14px; background: #f3f5f4; }
+.autor a { padding: 3px 8px; color: #5f5f5f; font-size: 0.88rem; text-decoration: none; }
+.autor a:hover { text-decoration: underline; }
+.autor p { color: #555; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.rodillos { display: flex; gap: 5px; margin: 10px 0 7px; padding: 9px; border-radius: 9px; background: #1b1f1e; }
+.rodillos > span { position: relative; width: 42px; height: 54px; overflow: hidden; border-radius: 4px; background: linear-gradient(#0c0e0d, #4a504e 48%, #4a504e 52%, #0c0e0d); color: #fff; font: 700 2.1rem/54px ui-monospace, Consolas, 'DejaVu Sans Mono', monospace; }
+.rodillos > :last-child { background: linear-gradient(#7c1010, #c92a2a 48%, #c92a2a 52%, #7c1010); }
+.rodillos > span > span { position: absolute; inset: auto 0 0; animation: girar 1.2s cubic-bezier(0.15, 0.6, 0.2, 1) backwards; }
+.rodillos > :nth-child(2) > span { animation-duration: 1.7s; }
+.rodillos > :nth-child(3) > span { animation-duration: 2.2s; }
+.rodillos b { display: block; height: 54px; }
+@keyframes girar { from { transform: translateY(calc(100% - 54px)); } }
+@media (prefers-reduced-motion: reduce) { .rodillos > span > span { animation: none; } }
 .descarte { list-style: none; padding: 0; max-height: 40vh; overflow-y: auto; }
 .descarte li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 6px 0; border-top: 1px solid var(--borde); }
 .comparar { font-size: 1.1rem; }
