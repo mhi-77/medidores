@@ -1,5 +1,6 @@
 import { ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import Confirmar from './components/Confirmar'
 import Login from './components/Login'
 import ElegirPeriodo from './pantallas/ElegirPeriodo'
 import Padron from './pantallas/Padron'
@@ -24,6 +25,7 @@ export default function App() {
   const [periodos, setPeriodos] = useState(null)
   const [primerUso, setPrimerUso] = useState(false)
   const [seccion, setSeccion] = useState('recorrida')
+  const [alSalir, setAlSalir] = useState(null) // ventana abierta: { sinEnviar } o { error }
 
   // Queda guardado: sin señal se usa el último período que se conoció.
   const actualizarPeriodos = useCallback((nuevos) => {
@@ -61,14 +63,19 @@ export default function App() {
     iniciar()
   }, [ingresar, pedirIngreso])
 
+  async function pedirSalir() {
+    const sinEnviar = (await leerCola(usuario.id)).length
+    if (sinEnviar) setAlSalir({ sinEnviar })
+    else salir()
+  }
+
   async function salir() {
-    const pendientes = (await leerCola(usuario.id)).length
-    if (pendientes && !window.confirm(`Hay ${pendientes} cambios sin enviar. Quedan guardados en este celular y se envían cuando ${usuario.nombre} vuelva a ingresar. ¿Salir igual?`)) return
+    setAlSalir(null)
     try {
       await api.post('/api/salir')
       pedirIngreso()
     } catch (error) {
-      window.alert(mensajeDe(error))
+      setAlSalir({ error: mensajeDe(error) })
     }
   }
 
@@ -97,7 +104,7 @@ export default function App() {
       <header className="barra">
         <strong>⚡ Medidores</strong>
         <span className="tenue">{usuario.nombre}</span>
-        <button className="enlace" onClick={salir}><LogOut size={16} aria-hidden /> Salir</button>
+        <button className="enlace" onClick={pedirSalir}><LogOut size={16} aria-hidden /> Salir</button>
       </header>
       {esAdmin && (
         <nav className="solapas">
@@ -107,6 +114,12 @@ export default function App() {
         </nav>
       )}
       <main>{pantalla()}</main>
+      {alSalir?.sinEnviar && (
+        <Confirmar titulo={alSalir.sinEnviar === 1 ? '¿Salir con 1 lectura sin enviar?' : `¿Salir con ${alSalir.sinEnviar} lecturas sin enviar?`} aceptar="Salir igual" onAceptar={salir} onCancelar={() => setAlSalir(null)}>
+          <p>{alSalir.sinEnviar === 1 ? 'Queda guardada en este celular y se envía' : 'Quedan guardadas en este celular y se envían'} cuando {usuario.nombre} vuelva a ingresar.</p>
+        </Confirmar>
+      )}
+      {alSalir?.error && <Confirmar titulo="No se pudo salir" onCancelar={() => setAlSalir(null)}><p>{alSalir.error}</p></Confirmar>}
     </>
   )
 }

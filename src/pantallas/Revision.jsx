@@ -6,6 +6,7 @@ import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
 import { Camera, Copy, FileSpreadsheet, Lock, LockOpen, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { conMiles, esMenor, fotoDe, valorFinal } from '../servicios/valores'
+import Confirmar from '../components/Confirmar'
 import DescargarFotos from '../components/DescargarFotos'
 import Valor from '../components/Valor'
 import ElegirPeriodo from './ElegirPeriodo'
@@ -32,6 +33,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState('')
   const [abierto, setAbierto] = useState(null)
+  const [confirmar, setConfirmar] = useState(null) // 'cerrar', 'reabrir' o null
 
   // Si se cambia rápido de período, la respuesta de un pedido viejo puede llegar última: se ignora.
   const ultimoPedido = useRef(0)
@@ -110,16 +112,13 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   }
 
   function cerrar() {
-    const detalle = faltan ? `Faltan ${faltan} lecturas. ` : ''
-    if (window.confirm(`${detalle}Se cierra ${nombreMes(mes)} y no se puede cargar hasta habilitar el período siguiente, al importar el padrón. Las lecturas que estén sin enviar en algún celular ya no van a entrar. ¿Cerrar?`)) {
-      hacer(async () => onPeriodos((await api.put(`/api/cierres/${mes}`)).periodos))
-    }
+    setConfirmar(null)
+    hacer(async () => onPeriodos((await api.put(`/api/cierres/${mes}`)).periodos))
   }
 
   function reabrir() {
-    if (window.confirm(`${nombreMes(mes)} vuelve a ser el período habilitado.${habilitado ? ` Lo que ya se haya cargado en ${nombreMes(habilitado)} se conserva, pero para seguir ahí hay que cerrar este y volver a habilitarlo.` : ''} ¿Reabrir?`)) {
-      hacer(async () => onPeriodos((await api.borrar(`/api/cierres/${mes}`)).periodos))
-    }
+    setConfirmar(null)
+    hacer(async () => onPeriodos((await api.borrar(`/api/cierres/${mes}`)).periodos))
   }
 
   const elegido = abierto && lista?.find((m) => m.lote === abierto)
@@ -139,14 +138,26 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
       </div>
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
+      {confirmar === 'cerrar' && (
+        <Confirmar titulo={`¿Cerrar ${nombreMes(mes)}?`} aceptar="Cerrar el período" peligro onAceptar={cerrar} onCancelar={() => setConfirmar(null)}>
+          {faltan > 0 && <p><strong>{faltan === 1 ? 'Falta 1 lectura.' : `Faltan ${faltan} lecturas.`}</strong></p>}
+          <p>Nadie va a poder cargar ni corregir lecturas de este período, salvo que lo reabras. Antes de cerrar, confirmá que no queden lecturas sin enviar en los celulares.</p>
+        </Confirmar>
+      )}
+      {confirmar === 'reabrir' && (
+        <Confirmar titulo={`¿Reabrir ${nombreMes(mes)}?`} aceptar="Reabrir el período" onAceptar={reabrir} onCancelar={() => setConfirmar(null)}>
+          <p>Vuelve a ser el período habilitado para cargar.</p>
+          {habilitado && <p>Lo cargado en {nombreMes(habilitado)} se conserva, pero para seguir ahí hay que cerrar {nombreMes(mes)} y volver a habilitarlo.</p>}
+        </Confirmar>
+      )}
       {lista && (
         <>
           <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado: no se puede corregir${mes === cerrados[0] ? ' salvo que lo reabras' : ''}. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Padrón".`}`}</p>
           <div className="fila">
             <button className="principal" onClick={copiar} disabled={!lista.length}><Copy size={18} /> Copiar lecturas</button>
             <button onClick={exportar} disabled={!lista.length}><FileSpreadsheet size={18} /> Exportar a Excel</button>
-            {!cerrado && <button disabled={ocupado} onClick={cerrar}><Lock size={18} /> Cerrar el período</button>}
-            {mes === cerrados[0] && <button disabled={ocupado} onClick={reabrir}><LockOpen size={18} /> Reabrir el período</button>}
+            {!cerrado && <button disabled={ocupado} onClick={() => setConfirmar('cerrar')}><Lock size={18} /> Cerrar el período</button>}
+            {mes === cerrados[0] && <button disabled={ocupado} onClick={() => setConfirmar('reabrir')}><LockOpen size={18} /> Reabrir el período</button>}
           </div>
           {conFoto > 0 && <DescargarFotos key={mes} mes={mes} cantidad={conFoto} />}
           {lista.some((m) => m.lectura?.fotoEliminada) && <p className="tenue">Las fotos de este período se eliminaron: sólo se conservan las del período habilitado y las del anterior.</p>}

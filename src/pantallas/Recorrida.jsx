@@ -173,13 +173,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     })
   }
 
-  async function descartarCambio(item) {
-    if (!window.confirm(`Se pierde el cambio del lote ${item.lote} que está guardado en este celular. ¿Descartarlo?`)) return
-    await descartar(item.clave)
-    setCola(await leerCola(usuario.id))
-  }
-
-  async function descartarCerradas() {
+  async function descartarElegidas() {
     for (const item of aDescartar) await descartar(item.clave)
     setADescartar(null)
     setCola(await leerCola(usuario.id))
@@ -274,12 +268,12 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           {rechazadas.map((i) => (
             <div className="renglon" key={i.clave}>
               <span>Lote {i.lote} ({nombreMes(i.mes)}): {i.error}</span>
-              <button onClick={() => descartarCambio(i)}>Descartar</button>
+              <button onClick={() => setADescartar([i])}>Descartar</button>
             </div>
           ))}
         </div>
       )}
-      {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarCerradas} onCancelar={() => setADescartar(null)} />}
+      {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarElegidas} onCancelar={() => setADescartar(null)} />}
 
       {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
       <ul className="lista">

@@ -58,7 +58,7 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 
 .fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .fila > select, .fila > input { flex: 1; min-width: 0; }
-.fila > .principal { flex: 1 0 auto; }
+.fila > .principal, .fila > .peligro { flex: 1 0 auto; }
 .periodo { flex: 1; font-size: var(--filtros); }
 .progreso { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .fijo { display: flex; flex-direction: column; gap: 0.75rem; }

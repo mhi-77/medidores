@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
 import { nombreCalle } from '../servicios/calles'
@@ -27,6 +28,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   const [motivo, setMotivo] = useState('')
   const [observacion, setObservacion] = useState(cargada?.observacion ?? '')
   const [guardando, setGuardando] = useState(false)
+  const [confirmarBorrar, setConfirmarBorrar] = useState(false)
   const dialogo = useRef(null)
   const [error, setError] = useState('')
 
@@ -83,7 +85,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   }
 
   async function borrar() {
-    if (!window.confirm(`Se borran el número y la foto del lote ${lote} de ${nombreMes(mes)}. ¿Borrar la lectura?`)) return
+    setConfirmarBorrar(false)
     try {
       await onBorrar()
       localStorage.removeItem(BORRADOR)
@@ -143,11 +145,16 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
             {sinFoto && <label>Motivo<input value={motivo} maxLength={120} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: tapa trabada" /></label>}
             {error && <p className="aviso malo" role="alert">{error}</p>}
             <button className="principal" disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
-            {cargada && <button type="button" className="borrar" onClick={borrar} disabled={guardando}>Borrar lectura</button>}
+            {cargada && <button type="button" className="borrar" onClick={() => setConfirmarBorrar(true)} disabled={guardando}>Borrar lectura</button>}
           </>
         )}
       </form>
 
+      {confirmarBorrar && (
+        <Confirmar titulo={`¿Borrar la lectura del lote ${lote}?`} aceptar="Borrar lectura" peligro onAceptar={borrar} onCancelar={() => setConfirmarBorrar(false)}>
+          <p>Se borran el número y la foto de {nombreMes(mes)}.</p>
+        </Confirmar>
+      )}
       <dialog ref={dialogo} aria-labelledby="titulo-menor">
         <form onSubmit={confirmarMenor}>
           <h2 id="titulo-menor">El número es menor que el anterior</h2>
