@@ -13,8 +13,8 @@ import Lectura from './Lectura'
 // Todas las fotos usan la misma: al tocar otra, cambia la imagen.
 function abrirFoto(evento) {
   const { availWidth, availHeight, availLeft = 0, availTop = 0 } = window.screen
-  const ancho = Math.min(560, Math.round(availWidth * 0.4))
   const alto = Math.min(760, availHeight - 100)
+  const ancho = Math.round(alto * 0.64) // la proporción de una foto vertical del celular (1024 × 1600)
   const ventana = window.open(evento.currentTarget.href, 'foto-medidor',
     `popup,width=${ancho},height=${alto},left=${availLeft + availWidth - ancho - 20},top=${availTop + 40}`)
   if (!ventana) return // el navegador la bloqueó: sigue el enlace común
