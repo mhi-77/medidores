@@ -30,6 +30,9 @@ export function nombreMes(mes) {
 export const fechaHora = (ms) =>
   new Date(ms).toLocaleString('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 
+// 2/12
+export const diaMes = (ms) => new Date(ms).toLocaleDateString('es-AR', { timeZone: ZONA, day: 'numeric', month: 'numeric' })
+
 // Excel no guarda zona horaria: se arma la fecha argentina como si fuera UTC.
 export const fechaParaExcel = (ms) =>
   new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms)}T00:00:00Z`)

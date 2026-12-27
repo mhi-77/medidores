@@ -38,5 +38,8 @@ export const api = {
     pedir('PUT', `/api/fotos/${rutaLote(mes, lote)}/${id}`, { cuerpo: foto.datos, tipo: foto.tipo, espera: 90000 }),
   guardarLectura: (mes, lote, datos) => conJson('PUT')(`/api/lecturas/${rutaLote(mes, lote)}`, datos),
   borrarLectura: (mes, lote, en) => pedir('DELETE', `/api/lecturas/${rutaLote(mes, lote)}?en=${en}`),
+  // Va el id de cada foto: si mientras tanto llegó otra, ésa sigue sin descargar.
+  registrarDescarga: (mes, medidores) =>
+    conJson('POST')(`/api/periodos/${mes}/descarga`, { fotos: medidores.map((m) => [m.lote, m.lectura.foto.split('?v=')[1]]) }),
   marcarRevisada: (mes, lote) => conJson('POST')(`/api/lecturas/${rutaLote(mes, lote)}/revisada`),
 }

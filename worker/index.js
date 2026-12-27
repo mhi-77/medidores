@@ -18,6 +18,8 @@ const RUTAS = [
   ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],
 
   ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.partes)],
+  ['GET', '/api/periodos', 'admin', (c) => periodos.resumir(c.env)],
+  ['POST', '/api/periodos/:mes/descarga', 'admin', (c) => periodos.registrarDescarga(c.request, c.env, c.usuario, c.partes)],
   ['GET', '/api/periodo/se-elimina', 'admin', (c) => periodos.loQueSeElimina(c.env)],
   ['PUT', '/api/periodo', 'admin', (c) => periodos.elegirPeriodo(c.request, c.env, c.ctx)],
   ['PUT', '/api/cierres/:mes', 'admin', (c) => periodos.cerrarPeriodo(c.env, c.usuario, c.partes)],

@@ -1,10 +1,11 @@
-import { ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
+import { CalendarDays, ClipboardList, ListChecks, LogOut, TableProperties, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import Confirmar from './components/Confirmar'
 import Creditos from './components/Creditos'
 import Login from './components/Login'
 import ElegirPeriodo from './pantallas/ElegirPeriodo'
 import Padron from './pantallas/Padron'
+import Periodo from './pantallas/Periodo'
 import Recorrida from './pantallas/Recorrida'
 import Revision from './pantallas/Revision'
 import Usuarios from './pantallas/Usuarios'
@@ -13,8 +14,9 @@ import { api, ErrorApi, mensajeDe } from './servicios/api'
 import { borrarCopia, guardarCopia, leerCola, leerCopia } from './servicios/almacen'
 
 const SECCIONES = [
-  ['padron', 'Padrón', TableProperties],
+  ['periodo', 'Período', CalendarDays],
   ['revision', 'Revisión', ListChecks],
+  ['padron', 'Padrón', TableProperties],
   ['usuarios', 'Usuarios', Users],
   ['recorrida', 'Recorrida', ClipboardList], // va aparte: no es una tarea de la administración
 ]
@@ -42,7 +44,7 @@ export default function App() {
   // Al ingresar, la administración empieza por lo que toca: importar el padrón si no hay un
   // período habilitado o, si lo hay, revisar cómo viene. Si ya eligió una solapa, queda ésa.
   const abrirPrimera = useCallback(async (datos) => {
-    const primera = await estaRecorriendo(datos.usuario) ? 'recorrida' : datos.periodos?.habilitado ? 'revision' : 'padron'
+    const primera = await estaRecorriendo(datos.usuario) ? 'recorrida' : datos.periodos?.habilitado ? 'revision' : 'periodo'
     setSeccion((elegida) => elegida ?? primera)
   }, [])
 
@@ -115,7 +117,8 @@ export default function App() {
         : <p className="centrado tenue">La administración todavía no habilitó un período. Cuando lo haga, recargá la página.</p>
     }
     if (esAdmin && seccion === 'revision') return <Revision {...conPeriodo} />
-    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} habilitado={Boolean(periodos.habilitado)} onPeriodos={actualizarPeriodos} />
+    if (esAdmin && seccion === 'padron') return <Padron key={proximo} mes={proximo} />
+    if (esAdmin && seccion === 'periodo') return <Periodo periodos={periodos} onPeriodos={actualizarPeriodos} />
     return <Recorrida key={usuario.id} {...conPeriodo} onSinSesion={pedirIngreso} />
   }
 

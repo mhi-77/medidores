@@ -110,6 +110,24 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); 
 .pegar { font: inherit; width: 100%; padding: 14px; border: 2px dashed var(--verde); border-radius: 8px; resize: none; text-align: center; }
 .boton-archivo { position: relative; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
 .boton-archivo input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
+
+/* Período: un mes por renglón; el que se carga (o el que sigue), en un recuadro. */
+.mes { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 0 4px 0.75rem; border-bottom: 1px solid var(--borde); }
+.mes h2 { margin: 0; font-size: 1.08rem; }
+.mes p { font-size: 0.92rem; }
+.mes small { display: block; color: var(--tenue); font-size: 0.84rem; }
+.mes > .enlace { grid-column: 1 / -1; min-height: 0; padding: 0; justify-self: start; font-size: 0.9rem; }
+.caja { padding: 14px 16px; border: 1px solid #cfd6d3; border-radius: 10px; background: #f7f9f8; }
+.etiqueta { display: inline-block; margin-left: 4px; padding: 2px 9px; border-radius: 20px; background: #e8e8e8; color: #555; font-size: 0.76rem; font-weight: 600; vertical-align: 2px; }
+.etiqueta.habilitado { background: #dcf3ea; color: var(--verde-oscuro); }
+.etiqueta.sigue { background: #fff3cd; color: #713f12; }
+.botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.botones button { min-height: 38px; padding: 5px 12px; font-size: 0.95rem; }
+/* Fotos que falta descargar: el texto y el botón. */
+.sin-descargar { color: #b45309; }
+.cajon { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 14px; border: 1px solid #cfd6d3; border-radius: 10px; background: #fff; }
+.cajon h2 { font-size: 1.05rem; }
+
 .previa { display: flex; flex-direction: column; gap: 0.75rem; }
 summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 summary::marker { color: var(--tenue); }
@@ -200,7 +218,11 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .grupos .filtros button { padding-inline: 8px; white-space: nowrap; }
   select { padding-left: 8px; padding-right: 26px; background-position: right 7px center; }
   .mitades:not(.juntas) { grid-template-columns: 1fr; }
-  .solapas button { flex-direction: column; gap: 2px; font-size: 0.8rem; }
+  .solapas button { flex-direction: column; gap: 2px; font-size: 0.76rem; }
+  .mes { grid-template-columns: 1fr; }
+  .botones { justify-content: flex-start; }
+  .caja .botones button { flex: 1 0 auto; }
+  .caja .botones button:last-child { flex-basis: 100%; }
   .t-padron th:nth-child(1) { width: 48px; }
   .t-padron th:nth-child(3) { width: 72px; }
   .t-padron th:nth-child(4) { width: 84px; }

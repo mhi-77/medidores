@@ -1,5 +1,5 @@
 import { ErrorHttp, json, leerJson, texto } from './http.js'
-import { FOTO_ELIMINADA, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
+import { claveFoto, FOTO_ELIMINADA, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 
 const MAX_FOTO = 15 * 1024 * 1024
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
@@ -11,7 +11,6 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const hayOtraMasNueva = (previa, usuario, tomadaEn) =>
   Boolean(previa) && previa.usuario_id !== usuario.id && previa.tomada_en > tomadaEn
 
-const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
 
 export async function planilla(env, mes) {
   validarMes(mes)

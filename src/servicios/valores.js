@@ -9,5 +9,8 @@ export const fotoDe = (m) => m.lectura?.foto ?? null
 
 export const esMenor = (m) => Boolean(m.lectura) && m.anterior !== null && valorFinal(m) < m.anterior
 
+// Es menor que la anterior y la administración todavía no la dio por buena.
+export const paraRevisar = (m) => esMenor(m) && !m.lectura.revisada
+
 // 12345 → 12.345. Sólo para mostrar: al escribir, copiar y exportar va sin punto.
 export const conMiles = (n) => n === null || n === undefined ? n : n.toLocaleString('es-AR')

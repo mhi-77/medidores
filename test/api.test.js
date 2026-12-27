@@ -316,6 +316,47 @@ test('al habilitar se eliminan las fotos de dos períodos atrás y lo que pasa d
   assert.deepEqual(await fotos(), ['2027-01'])
 })
 
+test('el resumen cuenta lecturas y fotos, y registra quién las descargó', async () => {
+  const mes = '2030-01'
+  await env.DB.prepare('DELETE FROM cierres').run()
+  await habilitar(mes)
+  const resumen = async () => (await pedir('admin', 'GET', '/api/periodos')).datos.resumen.find((r) => r.mes === mes)
+  const cargarConFoto = async (lote, id, tomadaEn) => {
+    assert.equal((await pedir('admin', 'PUT', `/api/fotos/${mes}/${lote}/${id}`, new Uint8Array([1]), 'image/jpeg')).estado, 200)
+    assert.equal((await pedir('admin', 'PUT', `/api/lecturas/${mes}/${lote}`, { valor: 99999, fotoId: id, tomadaEn })).estado, 200)
+  }
+  const { lote: uno } = (await pedir('admin', 'GET', `/api/planilla/${mes}`)).datos.medidores.find((m) => m.enRecorrida)
+  const vacio = await resumen()
+  assert.deepEqual([vacio.lecturas, vacio.fotos, vacio.descarga, vacio.cierre], [0, 0, null, null])
+  assert.ok(vacio.total > 0)
+
+  const [a, b] = [crypto.randomUUID(), crypto.randomUUID()]
+  const ahora = Date.now()
+  await cargarConFoto(uno, a, ahora - 2000)
+  assert.deepEqual([(await resumen()).fotos, (await resumen()).sinDescargar], [1, 1])
+
+  const ruta = `/api/periodos/${mes}/descarga`
+  assert.equal((await pedir('ana', 'POST', ruta, { fotos: [[uno, a]] })).estado, 403)
+  assert.equal((await pedir('admin', 'POST', ruta, { fotos: [] })).estado, 400)
+  assert.equal((await pedir('admin', 'POST', ruta, { fotos: [[uno, a]] })).estado, 200)
+  assert.equal((await resumen()).sinDescargar, 0)
+  assert.equal((await resumen()).descarga.por, 'Admin')
+
+  // Si después cambia la foto, vuelve a faltar; y registrar la vieja no la da por descargada.
+  await cargarConFoto(uno, b, ahora - 1000)
+  assert.equal((await resumen()).sinDescargar, 1)
+  assert.equal((await pedir('admin', 'POST', ruta, { fotos: [[uno, a]] })).estado, 200)
+  assert.equal((await resumen()).sinDescargar, 1)
+
+  // El total queda como estaba al cerrar, aunque después cambie el padrón.
+  const { total } = await resumen()
+  assert.equal((await pedir('admin', 'PUT', `/api/cierres/${mes}`)).estado, 200)
+  await env.DB.prepare('UPDATE medidores SET activo = 0').run()
+  assert.equal((await resumen()).total, total)
+  assert.equal((await resumen()).cierre.por, 'Admin')
+  await env.DB.prepare('UPDATE medidores SET activo = 1').run()
+})
+
 test('quitar el acceso corta la sesión abierta', async () => {
   const { datos } = await pedir('admin', 'GET', '/api/usuarios')
   await pedir('admin', 'PATCH', `/api/usuarios/${datos.usuarios.find((u) => u.usuario === 'beto').id}`, { activo: false })

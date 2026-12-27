@@ -242,7 +242,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       </div>
       </div>
 
-      {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para ver.' : 'Este período está cerrado y es sólo para ver. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, reabrilo en Revisión.'}</p>}
+      {soloMirar && <p className="aviso">{habilitado ? 'El período anterior es sólo para ver.' : 'Este período está cerrado y es sólo para ver. Para cargar, la administración tiene que habilitar el siguiente.'}{usuario.rol === 'admin' && ' Para corregirlo, reabrilo en Período.'}</p>}
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {avisos.length > 0 && (
         <div className="aviso" role="status">

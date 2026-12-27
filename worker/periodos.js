@@ -29,12 +29,14 @@ export async function verificarCarga(env, mes) {
 // cargada sin foto.
 export const FOTO_ELIMINADA = 'eliminada'
 
+export const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
+
 // Habilita un período y elimina lo que ya no se conserva: las fotos anteriores al período
 // previo y los períodos que quedan fuera de los 13. Los archivos, con borrarFotosViejas.
 export const habilitar = (env, mes) => [
   env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes),
   env.DB.prepare('UPDATE lecturas SET foto = ? WHERE foto IS NOT NULL AND mes < ?').bind(FOTO_ELIMINADA, primeroConFotos(mes)),
-  ...['lecturas', 'estados', 'cierres'].map((tabla) =>
+  ...['lecturas', 'estados', 'cierres', 'descargas'].map((tabla) =>
     env.DB.prepare(`DELETE FROM ${tabla} WHERE mes < ?`).bind(primeroGuardado(mes))),
 ]
 
@@ -83,10 +85,67 @@ export async function elegirPeriodo(request, env, ctx) {
   return json({ periodos: await leerPeriodos(env) })
 }
 
+// Cuántos medidores hay para leer en un período: los de la recorrida y los que ya tienen lectura.
+const totalDe = (mes) => `(
+  SELECT COUNT(*) FROM medidores m LEFT JOIN lecturas ll ON ll.lote = m.lote AND ll.mes = ${mes}
+  WHERE ll.lote IS NOT NULL OR (m.activo = 1 AND COALESCE(m.recorrida_manual, m.en_recorrida) = 1))`
+
+// Cómo está cada período, el habilitado y los cerrados, del más nuevo al más viejo.
+export async function resumir(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT p.mes, p.cerrado_en, uc.nombre AS cerro, COALESCE(p.total, ${totalDe('p.mes')}) AS total,
+       COUNT(l.lote) AS lecturas,
+       COALESCE(SUM(l.foto <> ?1), 0) AS fotos,
+       COALESCE(SUM(l.foto <> ?1 AND l.foto IS NOT l.foto_descargada), 0) AS sin_descargar,
+       COALESCE(SUM(l.foto = ?1), 0) AS eliminadas,
+       d.descargada_en, ud.nombre AS descargo
+     FROM (
+       SELECT mes, NULL AS cerrado_en, NULL AS usuario_id, NULL AS total FROM periodo
+       UNION ALL
+       SELECT mes, cerrado_en, usuario_id, total FROM cierres
+     ) p
+     LEFT JOIN usuarios uc ON uc.id = p.usuario_id
+     LEFT JOIN descargas d ON d.mes = p.mes
+     LEFT JOIN usuarios ud ON ud.id = d.usuario_id
+     LEFT JOIN lecturas l ON l.mes = p.mes
+     GROUP BY p.mes ORDER BY p.mes DESC`,
+  ).bind(FOTO_ELIMINADA).all()
+  return json({
+    resumen: results.map((f) => ({
+      mes: f.mes,
+      total: f.total,
+      lecturas: f.lecturas,
+      fotos: f.fotos,
+      sinDescargar: f.sin_descargar,
+      eliminadas: f.eliminadas,
+      descarga: f.descargada_en && { en: f.descargada_en, por: f.descargo },
+      cierre: f.cerrado_en && { en: f.cerrado_en, por: f.cerro },
+    })),
+  })
+}
+
+// Lo avisa el navegador después de armar el zip. `fotos`: [[lote, id], …], las que entraron.
+export async function registrarDescarga(request, env, usuario, [mes]) {
+  validarMes(mes)
+  const { fotos } = await leerJson(request)
+  if (!Array.isArray(fotos) || !fotos.length || !fotos.every((f) => Array.isArray(f) && f.length === 2)) {
+    throw new ErrorHttp(400, 'Faltan las fotos descargadas.')
+  }
+  const claves = JSON.stringify(fotos.map(([lote, id]) => claveFoto(mes, lote, id)))
+  await env.DB.batch([
+    env.DB.prepare('UPDATE lecturas SET foto_descargada = foto WHERE mes = ? AND foto IN (SELECT value FROM json_each(?))').bind(mes, claves),
+    env.DB.prepare(
+      `INSERT INTO descargas (mes, usuario_id, descargada_en) VALUES (?, ?, ?)
+       ON CONFLICT (mes) DO UPDATE SET usuario_id = excluded.usuario_id, descargada_en = excluded.descargada_en`,
+    ).bind(mes, usuario.id, Date.now()),
+  ])
+  return json({ ok: true })
+}
+
 export async function cerrarPeriodo(env, usuario, [mes]) {
   validarMes(mes)
   const [cierre] = await env.DB.batch([
-    env.DB.prepare('INSERT INTO cierres (mes, usuario_id, cerrado_en) SELECT mes, ?, ? FROM periodo WHERE mes = ?')
+    env.DB.prepare(`INSERT INTO cierres (mes, usuario_id, cerrado_en, total) SELECT mes, ?, ?, ${totalDe('periodo.mes')} FROM periodo WHERE mes = ?`)
       .bind(usuario.id, Date.now(), mes),
     env.DB.prepare('DELETE FROM periodo WHERE mes = ?').bind(mes),
   ])
