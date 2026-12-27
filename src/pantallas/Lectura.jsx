@@ -1,4 +1,4 @@
-import { Camera } from 'lucide-react'
+import { Camera, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
@@ -8,7 +8,7 @@ import { conMiles, estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
-const CONSUMO_ALTO = 500 // kWh: por encima se pide revisar
+const CONSUMO_ALTO = 500 // kWh: desde acá se pide revisar
 
 // El número a medio cargar se guarda, por si el celular cierra la app al abrir la cámara.
 function leerBorrador(mes, lote) {
@@ -46,7 +46,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   // Mientras se escribe, recién se compara cuando hay tantas cifras como en la anterior: antes daría negativo.
   const comparable = numero !== null && anterior !== null && (!escribiendo || valor.length >= String(anterior).length)
   const consumo = comparable ? numero - anterior : null
-  const raro = consumo !== null && (consumo < 0 || consumo > CONSUMO_ALTO)
+  const raro = consumo === null ? '' : consumo < 0 ? 'negativo' : consumo >= CONSUMO_ALTO ? 'alto' : ''
   const respaldo = sinFoto ? motivo.trim() : foto || cargada
   const faltan = [
     numero === null && 'la lectura actual',
@@ -144,9 +144,9 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <label htmlFor="actual">Lectura actual</label>
           <input id="actual" className="numero" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={valor} onChange={cambiarValor} onKeyDown={cerrarTeclado} onFocus={() => setEscribiendo(true)} onBlur={() => setEscribiendo(false)} disabled={bloqueado} />
           <span className="total">Consumo</span>
-          <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro ? 'raro' : ''}`}>{consumo === null ? '—' : `${consumo < 0 ? '−' : '+'}${conMiles(Math.abs(consumo))} kWh`}</output>
+          <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro}`}>{consumo === null ? '—' : `${consumo < 0 ? '−' : '+'}${conMiles(Math.abs(consumo))} kWh`}</output>
         </div>
-        {raro && !bloqueado && <p className="aviso">Revisar los valores de lecturas cargados</p>}
+        {raro && !bloqueado && <p className="aviso atencion"><TriangleAlert size={20} /> Revisar los valores de lecturas cargados</p>}
 
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
         {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}

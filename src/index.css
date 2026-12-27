@@ -106,9 +106,12 @@ td small { display: block; color: var(--tenue); font-weight: 400; }
 .numero:disabled { border-color: transparent; background: none; color: inherit; opacity: 1; }
 .numero.anterior { padding-block: 0; border-color: transparent; border-width: 0 2px; border-style: solid; color: #8a918e; }
 .largo .numero { font-size: 1.5rem; } /* más de 5 cifras: para que entren enteras en un celular angosto */
-.total { align-self: stretch; margin-left: -14px; padding: 3px 0 3px 14px; border-top: 1px solid #cfd6d3; } /* del mismo alto que el período */
+.total { align-self: stretch; margin-left: -14px; padding: 6px 0 6px 14px; border-top: 1px solid #cfd6d3; }
 output.total { margin-right: -14px; padding-right: 30px; color: var(--verde-oscuro); font-weight: 700; font-variant-numeric: tabular-nums; }
-output.raro { color: #b71c1c; }
+output.negativo { color: #b71c1c; }
+output.alto { color: #0e7490; }
+.atencion { display: flex; gap: 8px; align-items: center; }
+.atencion svg { flex: none; }
 output.tenue { color: var(--tenue); }
 .foto { display: flex; gap: 12px; align-items: center; }
 .foto .boton { flex: 1; font-size: 1rem; }
