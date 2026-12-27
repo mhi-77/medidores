@@ -6,6 +6,7 @@ import { CALLES, nombreCalle } from '../servicios/calles'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
 import { conMiles } from '../servicios/valores'
+import ConfirmarDescarte from '../components/ConfirmarDescarte'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
@@ -45,6 +46,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [busqueda, setBusqueda] = useState('')
   const [calle, setCalle] = useState('')
   const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
+  const [aDescartar, setADescartar] = useState(null) // lecturas a confirmar
   const altura = useRef(0)
   const fijo = useRef(null)
 
@@ -81,7 +83,8 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     const resultado = await enviarPendientes(usuario.id)
     const quedan = await leerCola(usuario.id)
     // Primero la planilla nueva y después la cola, para que la lectura no "desaparezca" un instante.
-    if (refrescar || quedan.length < pendientes.length) await cargar()
+    // Si algo fue rechazado, puede ser que el período ya no sea el habilitado.
+    if (refrescar || quedan.length < pendientes.length || quedan.some((i) => i.error)) await cargar()
     setCola(quedan)
     setEnviando(false)
     if (resultado.avisos.length) setAvisos((previos) => [...previos, ...resultado.avisos])
@@ -176,6 +179,12 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     setCola(await leerCola(usuario.id))
   }
 
+  async function descartarCerradas() {
+    for (const item of aDescartar) await descartar(item.clave)
+    setADescartar(null)
+    setCola(await leerCola(usuario.id))
+  }
+
   if (elegido) {
     return (
       <Lectura
@@ -190,6 +199,11 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
     )
   }
 
+  // Lo rechazado también se reintenta solo: si se reabre el período, sale sin tocar nada.
+  const porEnviar = cola.filter((i) => !i.error)
+  const deCerrado = cola.filter((i) => i.error && cerrados.includes(i.mes))
+  const mesesCerrados = [...new Set(deCerrado.map((i) => nombreMes(i.mes)))]
+  const rechazadas = cola.filter((i) => i.error && !cerrados.includes(i.mes))
   const cargado = (m) => Boolean(m.lectura || m.pendiente)
   const hechos = medidores.filter(cargado).length
   const calles = CALLES.filter(([numero]) => medidores.some((m) => m.calle === numero))
@@ -242,15 +256,29 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           <button className="enlace" onClick={() => setAvisos([])}>Entendido</button>
         </div>
       )}
-      {cola.length > 0 && (
-        <div className="aviso" role="status">
-          <p>{cola.length === 1 ? 'Hay 1 cambio guardado en este celular, sin enviar.' : `Hay ${cola.length} cambios guardados en este celular, sin enviar.`}</p>
-          {cola.filter((i) => i.error).map((i) => (
-            <p key={i.clave}>Lote {i.lote} ({nombreMes(i.mes)}): {i.error} <button className="enlace" onClick={() => descartarCambio(i)}>Descartar</button></p>
-          ))}
+      {porEnviar.length > 0 && (
+        <div className="aviso renglon" role="status">
+          <strong>{porEnviar.length === 1 ? '1 lectura sin enviar' : `${porEnviar.length} lecturas sin enviar`}</strong>
           <button onClick={() => sincronizar()} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar ahora'}</button>
         </div>
       )}
+      {deCerrado.length > 0 && (
+        <div className="aviso renglon" role="status">
+          <span>{mesesCerrados.length === 1 ? `El período ${mesesCerrados[0]} fue cerrado` : `Los períodos ${mesesCerrados.join(' y ')} fueron cerrados`}. Comunicate con administración para enviar lo pendiente o descartalo.</span>
+          <button onClick={() => setADescartar(deCerrado)}>Descartar</button>
+        </div>
+      )}
+      {rechazadas.length > 0 && (
+        <div className="aviso" role="status">
+          {rechazadas.map((i) => (
+            <div className="renglon" key={i.clave}>
+              <span>Lote {i.lote} ({nombreMes(i.mes)}): {i.error}</span>
+              <button onClick={() => descartarCambio(i)}>Descartar</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarCerradas} onCancelar={() => setADescartar(null)} />}
 
       {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
       <ul className="lista">

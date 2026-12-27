@@ -40,6 +40,9 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .tenue { color: var(--tenue); font-size: 0.9rem; }
 .centrado { text-align: center; padding: 2rem 1rem; }
 .aviso { background: #fffbeb; border: 1px solid #fde68a; color: #713f12; border-radius: 8px; padding: 10px 14px; }
+.renglon { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+* + .renglon:not(.aviso) { margin-top: 8px; }
+.renglon button { flex: none; min-height: 36px; padding-block: 4px; }
 .malo { background: #fff3f3; border-color: #ffcdd2; color: #b71c1c; }
 .bueno { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 
@@ -116,6 +119,8 @@ dialog { width: min(420px, calc(100% - 2rem)); border: 0; border-top: 6px solid 
 dialog.tranquilo { border-top-color: var(--verde); }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog h2 { margin: 0; }
+.descarte { list-style: none; padding: 0; max-height: 40vh; overflow-y: auto; }
+.descarte li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 6px 0; border-top: 1px solid var(--borde); }
 .comparar { font-size: 1.1rem; }
 .comparar strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 
