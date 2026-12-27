@@ -215,7 +215,7 @@ export default function Periodo({ periodos, onPeriodos }) {
             ? <p>Se importa el padrón con {confirmar.medidores.length} lotes y se empieza a cargar {nombreMes(mes)}.</p>
             : (
               <>
-                <p>Usalo sólo en caso de que NO necesites importar el padrón: la aplicación tomará el último utilizado, y la lectura anterior sale de lo cargado y corregido en {nombreMes(restarMeses(mes, 1))}.</p>
+                <p>Usalo solamente en caso de que NO necesites importar el padrón: la aplicación tomará el último utilizado, y la lectura anterior sale de lo cargado y corregido en {nombreMes(restarMeses(mes, 1))}.</p>
                 <p>Cuidado: si en el Excel de cobros se hicieron cambios, este método no los reflejará.</p>
               </>
             )}
