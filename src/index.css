@@ -108,8 +108,8 @@ td small { display: block; color: var(--tenue); font-weight: 400; }
 .largo .numero { font-size: 1.5rem; } /* más de 5 cifras: para que entren enteras en un celular angosto */
 .total { align-self: stretch; margin-left: -14px; padding: 6px 0 6px 14px; border-top: 1px solid #cfd6d3; }
 output.total { margin-right: -14px; padding-right: 30px; color: var(--verde-oscuro); font-weight: 700; font-variant-numeric: tabular-nums; }
-output.negativo { color: #b71c1c; }
-output.alto { color: #0e7490; }
+:is(output, .consumo).negativo { color: #b71c1c; }
+:is(output, .consumo).alto { color: #0e7490; }
 .atencion { display: flex; gap: 8px; align-items: center; }
 .atencion svg { flex: none; }
 output.tenue { color: var(--tenue); }
@@ -199,6 +199,7 @@ dialog h2 { margin: 0; }
 .menor { padding: 1rem; }
 .menor h2 { font-size: 1.15rem; }
 .menor label { gap: 10px; }
+.menor .fila { margin-top: 6px; }
 .menor .fila button { flex: 1 0 auto; padding-inline: 8px; }
 .comparar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; }
 .comparar span { white-space: nowrap; }
@@ -218,14 +219,19 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 /* Anchos de columna. La de Titular, sin ancho, se lleva lo que sobra. */
 .fija { table-layout: fixed; }
 .fija td { overflow-wrap: anywhere; }
-.t-revision { min-width: 1000px; }
+.t-revision { min-width: 1040px; }
 .t-revision th:nth-child(1) { width: 64px; } /* Lote */
 .t-revision th:nth-child(3) { width: 84px; } /* Anterior */
-.t-revision th:nth-child(4) { width: 130px; } /* Lectura */
-.t-revision th:nth-child(5) { width: 130px; } /* Tomada */
-.t-revision th:nth-child(6) { width: 120px; } /* Foto */
-.t-revision th:nth-child(7) { width: 190px; } /* Observación */
-.t-revision th:nth-child(8) { width: 164px; } /* Botones */
+.t-revision th:nth-child(4) { width: 96px; } /* Lectura */
+.t-revision th:nth-child(5) { width: 94px; } /* Consumo */
+.t-revision th:nth-child(6) { width: 128px; } /* Tomada */
+.t-revision th:nth-child(7) { width: 84px; } /* Foto */
+.t-revision th:nth-child(8) { width: 160px; } /* Observación */
+.t-revision th:nth-child(9) { width: 164px; } /* Botones */
+.t-revision :is(th, td):nth-child(6) { padding-left: 20px; }
+.t-revision .junto { white-space: normal; } /* la cargada y la corregida, en dos renglones */
+.consumo { color: var(--tenue); font-variant-numeric: tabular-nums; }
+.consumo.negativo, .consumo.alto { font-weight: 700; }
 .t-padron th:nth-child(1) { width: 12%; } /* Lote */
 .t-padron th:nth-child(3) { width: 14%; } /* Anterior */
 .t-padron th:nth-child(4) { width: 22%; } /* Calle del medidor */
@@ -256,7 +262,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .botones { justify-content: flex-start; }
   .caja .botones button { flex: 1 0 auto; }
   .caja .botones button:last-child { flex-basis: 100%; }
-  .menor { margin-top: 12px; } /* arriba, para que el teclado no lo tape */
+  .menor { margin-top: 40px; } /* arriba, para que el teclado no lo tape */
   .t-padron th:nth-child(1) { width: 48px; }
   .t-padron th:nth-child(3) { width: 78px; }
   .t-padron th:nth-child(5) { width: 82px; }

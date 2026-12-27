@@ -7,12 +7,21 @@ export const estaCorregida = (m) => Boolean(m.lectura) && valorFinal(m) !== m.le
 
 export const fotoDe = (m) => m.lectura?.foto ?? null
 
-export const esMenor = (m) => Boolean(m.lectura) && m.anterior !== null && valorFinal(m) < m.anterior
+export const esMenor = (m) => consumoDe(m) < 0
 
-export const CONSUMO_ALTO = 500 // kWh: desde acá se pide revisar
+const CONSUMO_ALTO = 500 // kWh: desde acá se pide revisar
+
+// null si falta la lectura o la anterior.
+export const consumoDe = (m) => (m.lectura && m.anterior !== null ? valorFinal(m) - m.anterior : null)
+
+// Con signo: +1.250, −30.
+export const conSigno = (consumo) => `${consumo < 0 ? '−' : '+'}${conMiles(Math.abs(consumo))}`
+
+// Clase de CSS que le da el color. Vacía si es normal.
+export const claseConsumo = (consumo) => (consumo === null ? '' : consumo < 0 ? 'negativo' : consumo >= CONSUMO_ALTO ? 'alto' : '')
 
 // Puede ser un error de carga: es menor que la anterior o el consumo es muy alto.
-export const esDudosa = (m) => esMenor(m) || (Boolean(m.lectura) && m.anterior !== null && valorFinal(m) - m.anterior >= CONSUMO_ALTO)
+export const esDudosa = (m) => claseConsumo(consumoDe(m)) !== ''
 
 // Dudosa, y la administración todavía no la dio por buena.
 export const paraRevisar = (m) => esDudosa(m) && !m.lectura.revisada

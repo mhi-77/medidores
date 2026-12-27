@@ -5,7 +5,7 @@ import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
 import { Camera, Copy, FileSpreadsheet, Pencil, Plus, RefreshCw } from 'lucide-react'
-import { conMiles, esDudosa, paraRevisar, valorFinal } from '../servicios/valores'
+import { claseConsumo, conMiles, conSigno, consumoDe, esDudosa, paraRevisar, valorFinal } from '../servicios/valores'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
@@ -139,7 +139,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
           </div>
           <div className="tabla">
             <table className="fija t-revision">
-              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
+              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th className="der">Consumo</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
               <tbody>
                 {lista.filter(FILTROS[filtro][1]).map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
@@ -147,6 +147,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td>{m.titular}</td>
                     <td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className="der"><strong><Valor medidor={m} /></strong></td>
+                    <td className={`der consumo ${claseConsumo(consumoDe(m))}`}>{consumoDe(m) === null ? '—' : conSigno(consumoDe(m))}</td>
                     <td>{m.lectura && <>{fechaHora(m.lectura.tomadaEn)}<small>{m.lectura.por}</small></>}</td>
                     <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer" className="verfoto"><Camera size={18} /> Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>

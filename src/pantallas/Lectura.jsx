@@ -4,7 +4,7 @@ import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { fechaHora, nombreMes } from '../servicios/fechas'
 import { nombreCalle } from '../servicios/calles'
-import { CONSUMO_ALTO, conMiles, estaCorregida, valorFinal } from '../servicios/valores'
+import { claseConsumo, conMiles, conSigno, estaCorregida, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
@@ -45,7 +45,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   // Mientras se escribe, recién se compara cuando hay tantas cifras como en la anterior: antes daría negativo.
   const comparable = numero !== null && anterior !== null && (!escribiendo || valor.length >= String(anterior).length)
   const consumo = comparable ? numero - anterior : null
-  const raro = consumo === null ? '' : consumo < 0 ? 'negativo' : consumo >= CONSUMO_ALTO ? 'alto' : ''
+  const raro = claseConsumo(consumo)
   const respaldo = sinFoto ? motivo.trim() : foto || cargada
   const faltan = [
     numero === null && 'la lectura actual',
@@ -143,7 +143,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <label htmlFor="actual">Lectura actual</label>
           <input id="actual" className="numero" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={valor} onChange={cambiarValor} onKeyDown={cerrarTeclado} onFocus={() => setEscribiendo(true)} onBlur={() => setEscribiendo(false)} disabled={bloqueado} />
           <span className="total">Consumo</span>
-          <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro}`}>{consumo === null ? '—' : `${consumo < 0 ? '−' : '+'}${conMiles(Math.abs(consumo))} kWh`}</output>
+          <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro}`}>{consumo === null ? '—' : `${conSigno(consumo)} kWh`}</output>
         </div>
         {raro && !bloqueado && <p className="aviso atencion"><TriangleAlert size={20} /> Revisar los valores de lecturas cargados</p>}
 
@@ -194,7 +194,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <h2 id="titulo-menor">El número es menor que el anterior</h2>
           <p className="comparar"><span>Anterior: <strong>{conMiles(anterior)}</strong></span> <span>Nuevo: <strong>{conMiles(numero)}</strong></span></p>
           <label>
-            ¿Por qué es menor? Mensaje para la administración.
+            Informa los motivos a la administración
             <textarea rows={2} maxLength={300} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej.: cambiaron el medidor" required />
           </label>
           <div className="fila">
