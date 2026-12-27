@@ -146,7 +146,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
       )}
       {confirmar === 'reabrir' && (
         <Confirmar titulo={`¿Reabrir ${nombreMes(mes)}?`} aceptar="Reabrir el período" onAceptar={reabrir} onCancelar={() => setConfirmar(null)}>
-          <p>Vuelve a ser el período habilitado para cargar y/o corregir.</p>
+          <p>Vuelve a ser el período habilitado para cargar y/o hacer correcciones en las lecturas.</p>
           {habilitado && <p>Mientras tanto, {nombreMes(habilitado)} queda en pausa, conservando lo cargado. Para retomarlo, cerrá {nombreMes(mes)} y volvé a habilitar {nombreMes(habilitado)} desde "Padrón".</p>}
         </Confirmar>
       )}
