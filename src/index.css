@@ -211,7 +211,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .rotulo select { flex: 1; min-width: 0; }
 .rotulo + button { min-height: 39.6px; padding-block: 6px; }
 .icono { width: 44px; padding: 6px; }
-.verfoto { white-space: nowrap; color: var(--verde-oscuro); }
+.verfoto { white-space: nowrap; color: var(--verde-oscuro); text-decoration: none; }
 .acciones { text-align: right; white-space: nowrap; }
 .acciones button { min-height: 38px; }
 .acciones button + button { margin-left: 6px; }

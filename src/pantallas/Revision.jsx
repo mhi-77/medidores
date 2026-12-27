@@ -9,6 +9,19 @@ import { claseConsumo, conMiles, conSigno, consumoDe, esDudosa, paraRevisar, val
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
+// Ventana aparte, contra el borde derecho para que se siga viendo la columna Lectura.
+// Todas las fotos usan la misma: al tocar otra, cambia la imagen.
+function abrirFoto(evento) {
+  const { availWidth, availHeight, availLeft = 0, availTop = 0 } = window.screen
+  const ancho = Math.min(560, Math.round(availWidth * 0.4))
+  const alto = Math.min(760, availHeight - 100)
+  const ventana = window.open(evento.currentTarget.href, 'foto-medidor',
+    `popup,width=${ancho},height=${alto},left=${availLeft + availWidth - ancho - 20},top=${availTop + 40}`)
+  if (!ventana) return // el navegador la bloqueó: sigue el enlace común
+  evento.preventDefault()
+  ventana.focus()
+}
+
 const FILTROS = {
   todas: ['Todos', () => true],
   revisar: ['Para revisar', paraRevisar],
@@ -149,7 +162,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td className="der"><strong><Valor medidor={m} /></strong></td>
                     <td className={`der consumo ${claseConsumo(consumoDe(m))}`}>{consumoDe(m) === null ? '—' : conSigno(consumoDe(m))}</td>
                     <td>{m.lectura && <>{fechaHora(m.lectura.tomadaEn)}<small>{m.lectura.por}</small></>}</td>
-                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer" className="verfoto"><Camera size={18} /> Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
+                    <td>{m.lectura?.foto ? <a href={m.lectura.foto} target="_blank" rel="noreferrer" className="verfoto" onClick={abrirFoto}><Camera size={18} /> Ver</a> : m.lectura?.fotoEliminada ? <span className="tenue">Eliminada</span> : m.lectura?.sinFoto}</td>
                     <td>{m.lectura?.observacion}</td>
                     <td className="acciones">
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}

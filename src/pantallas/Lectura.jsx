@@ -194,7 +194,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <h2 id="titulo-menor">El número es menor que el anterior</h2>
           <p className="comparar"><span>Anterior: <strong>{conMiles(anterior)}</strong></span> <span>Nuevo: <strong>{conMiles(numero)}</strong></span></p>
           <label>
-            Informa los motivos a la administración
+            Informá los motivos a la administración
             <textarea rows={2} maxLength={300} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej.: cambiaron el medidor" required />
           </label>
           <div className="fila">
