@@ -160,7 +160,12 @@ export default function Padron({ mes, habilitado, onPeriodos }) {
         <ConfirmarHabilitar mes={mes} seElimina={confirmar.seElimina} ocupado={ocupado} onAceptar={confirmar.accion === 'importar' ? importar : habilitarSinImportar} onCancelar={() => setConfirmar(null)}>
           {confirmar.accion === 'importar'
             ? <p>Se importa el padrón con {nuevo?.medidores.length} lotes y se empieza a cargar {nombreMes(mes)}.</p>
-            : <p>Usalo sólo si no podés importar el padrón: sigue el que ya está en la app, y la lectura anterior sale de lo cargado y corregido en {nombreMes(restarMeses(mes, 1))}. Los cambios hechos en el Excel no van a estar.</p>}
+            : (
+              <>
+                <p>Usalo sólo en caso de que NO necesites importar el padrón: la aplicación tomará el último utilizado, y la lectura anterior sale de lo cargado y corregido en {nombreMes(restarMeses(mes, 1))}.</p>
+                <p>Cuidado: si en el Excel de cobros se hicieron cambios, este método no los reflejará.</p>
+              </>
+            )}
         </ConfirmarHabilitar>
       )}
 
