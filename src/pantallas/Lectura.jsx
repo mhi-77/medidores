@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
@@ -29,7 +30,9 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   const [observacion, setObservacion] = useState(cargada?.observacion ?? '')
   const [guardando, setGuardando] = useState(false)
   const [confirmarBorrar, setConfirmarBorrar] = useState(false)
+  const [escribiendo, setEscribiendo] = useState(false)
   const dialogo = useRef(null)
+  const ampliada = useRef(null)
   const [error, setError] = useState('')
 
   const fotoLocal = foto ?? pendiente?.foto
@@ -39,9 +42,12 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
 
   const numero = valor === '' ? null : Number(valor)
   const menor = numero !== null && anterior !== null && numero < anterior
+  // Mientras se escribe, recién se compara cuando hay tantas cifras como en la anterior: antes daría negativo.
+  const comparable = numero !== null && anterior !== null && (!escribiendo || valor.length >= String(anterior).length)
+  const consumo = comparable ? numero - anterior : null
   const respaldo = sinFoto ? motivo.trim() : foto || cargada
   const faltan = [
-    numero === null && 'el número del medidor',
+    numero === null && 'la lectura actual',
     !respaldo && (sinFoto ? 'el motivo por el que no pudiste sacar la foto' : 'la foto (o marcá "No pude sacar la foto" y poné el motivo)'),
   ].filter(Boolean)
 
@@ -113,35 +119,49 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
     <div className="lectura">
       <form onSubmit={intentarGuardar} noValidate>
         <button type="button" className="enlace" onClick={onVolver}>← Volver a la lista</button>
-        <h1>Lote {lote}</h1>
-        <p>{medidor.titular}</p>
-        <p className="tenue">{nombreMes(mes)} · {nombreCalle(medidor.calle)}</p>
-        <p className="tenue">Lectura anterior: <strong>{conMiles(anterior) ?? 'sin datos'}</strong></p>
-        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
-        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
-        {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
+        <div className="cabecera">
+          <h1><small>Lote</small> {lote}</h1>
+          <div>
+            <p className="nombre">{medidor.titular}</p>
+            <p className="tenue">{nombreCalle(medidor.calle)}</p>
+          </div>
+        </div>
         {bloqueado && <p className="aviso">{nombreMes(mes)} es sólo para ver.</p>}
+
+        <div className={`cuadro ${Math.max(valor.length, String(anterior ?? '').length) > 5 ? 'largo' : ''}`}>
+          <h2>{nombreMes(mes)}</h2>
+          <span>Lectura anterior</span>
+          <span className={anterior === null ? 'tenue' : 'numero anterior'}>{anterior ?? 'sin datos'}</span>
+          <label htmlFor="actual">Lectura actual</label>
+          <input id="actual" className="numero" inputMode="numeric" autoComplete="off" value={valor} onChange={cambiarValor} onFocus={() => setEscribiendo(true)} onBlur={() => setEscribiendo(false)} disabled={bloqueado} />
+          <span className="total">Consumo</span>
+          <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : consumo < 0 ? 'negativo' : ''}`}>{consumo === null ? '—' : `${consumo < 0 ? '−' : '+'}${conMiles(Math.abs(consumo))} kWh`}</output>
+        </div>
+        {consumo < 0 && <p className="aviso">La lectura actual no debería ser menor que la anterior</p>}
+
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
+        {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
+        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}</p>}
+        {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
 
-        <label>
-          Número del medidor
-          <input className="numero" inputMode="numeric" autoComplete="off" value={valor} onChange={cambiarValor} disabled={bloqueado} />
-        </label>
-        {menor && <p className="aviso">Es menor que la lectura anterior ({conMiles(anterior)}). Revisá el número.</p>}
-
-        {imagen && !sinFoto && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
+        {bloqueado && imagen && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
         {!imagen && !pendiente && lectura?.fotoEliminada && <p className="tenue">La foto de este período se eliminó.</p>}
         {!imagen && cargada?.sinFoto && !sinFoto && <p className="tenue">Sin foto: {cargada.sinFoto}</p>}
         {!bloqueado && (
           <>
-            <label className={`boton ${preparando ? 'inactivo' : ''}`}>
-              {preparando ? 'Preparando la foto…' : imagen ? '📷 Cambiar la foto' : '📷 Sacar la foto'}
-              <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
-            </label>
-            <label className="tilde">
-              <input type="checkbox" checked={sinFoto} onChange={(e) => setSinFoto(e.target.checked)} />
-              No pude sacar la foto
-            </label>
+            <div className="foto">
+              {imagen && !sinFoto && <button type="button" className="miniatura" aria-label="Ver la foto grande" onClick={() => ampliada.current.showModal()}><img src={imagen} alt={`Medidor del lote ${lote}`} /></button>}
+              <label className={`boton ${preparando ? 'inactivo' : ''}`}>
+                <span><Camera size={20} /> {preparando ? 'Preparando la foto…' : imagen ? 'Cambiar la foto' : 'Sacar la foto'}</span>
+                <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
+              </label>
+            </div>
+            {!imagen && (
+              <label className="tilde">
+                <input type="checkbox" checked={sinFoto} onChange={(e) => setSinFoto(e.target.checked)} />
+                No pude sacar la foto
+              </label>
+            )}
             {sinFoto && <label>Motivo<input value={motivo} maxLength={120} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: tapa trabada" /></label>}
             {error && <p className="aviso malo" role="alert">{error}</p>}
             <button className="principal" disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
@@ -154,6 +174,12 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
         <Confirmar titulo={`¿Borrar la lectura del lote ${lote}?`} aceptar="Borrar lectura" peligro onAceptar={borrar} onCancelar={() => setConfirmarBorrar(false)}>
           <p>Se borran el número y la foto de {nombreMes(mes)}.</p>
         </Confirmar>
+      )}
+      {imagen && (
+        <dialog ref={ampliada} className="tranquilo ampliada" aria-label={`Foto del lote ${lote}`} onClick={() => ampliada.current.close()}>
+          <img src={imagen} alt={`Medidor del lote ${lote}`} />
+          <button type="button">Cerrar</button>
+        </dialog>
       )}
       <dialog ref={dialogo} aria-labelledby="titulo-menor">
         <form onSubmit={confirmarMenor}>
