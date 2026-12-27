@@ -141,7 +141,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
       {confirmar === 'cerrar' && (
         <Confirmar titulo={`¿Cerrar ${nombreMes(mes)}?`} aceptar="Cerrar el período" peligro onAceptar={cerrar} onCancelar={() => setConfirmar(null)}>
           {faltan > 0 && <p><strong>{faltan === 1 ? 'Falta 1 lectura.' : `Faltan ${faltan} lecturas.`}</strong></p>}
-          <p>Nadie va a poder cargar ni corregir lecturas de este período, salvo que lo reabras. Antes de cerrar, confirmá que no queden lecturas sin enviar en los celulares.</p>
+          <p>Nadie va a poder cargar ni corregir lecturas de este período, salvo que lo reabras. Antes de cerrar, confirmá que no queden lecturas sin enviar en los celulares de quienes hacen la recorrida.</p>
         </Confirmar>
       )}
       {confirmar === 'reabrir' && (
