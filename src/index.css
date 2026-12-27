@@ -42,7 +42,10 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .aviso { background: #fffbeb; border: 1px solid #fde68a; color: #713f12; border-radius: 8px; padding: 10px 14px; }
 .renglon { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 * + .renglon:not(.aviso) { margin-top: 8px; }
-.renglon button { flex: none; min-height: 36px; padding-block: 4px; }
+/* Va en el lugar libre del último renglón; si no entra, baja. */
+.aviso p { display: flow-root; }
+.debajo { float: right; margin-top: 1px; }
+.renglon button, .debajo { flex: none; min-height: 36px; padding-block: 4px; }
 .malo { background: #fff3f3; border-color: #ffcdd2; color: #b71c1c; }
 .bueno { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 

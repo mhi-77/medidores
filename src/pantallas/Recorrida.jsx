@@ -263,9 +263,10 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
         </div>
       )}
       {deCerrado.length > 0 && (
-        <div className="aviso renglon" role="status">
-          <span>{mesesCerrados.length === 1 ? `El período ${mesesCerrados[0]} fue cerrado` : `Los períodos ${mesesCerrados.join(' y ')} fueron cerrados`}. Comunicate con administración para enviar lo pendiente o descartalo.</span>
-          <button onClick={() => setADescartar(deCerrado)}>Descartar</button>
+        <div className="aviso" role="status">
+          <p>{mesesCerrados.length === 1 ? `El período ${mesesCerrados[0]} fue cerrado` : `Los períodos ${mesesCerrados.join(' y ')} fueron cerrados`}. Comunicate con administración para enviar lo pendiente o descartalo.
+            <button className="debajo" onClick={() => setADescartar(deCerrado)}>Descartar</button>
+          </p>
         </div>
       )}
       {rechazadas.length > 0 && (
