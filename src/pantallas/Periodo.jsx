@@ -204,7 +204,7 @@ export default function Periodo({ periodos, onPeriodos }) {
           {habilitado && (
             <>
               <p>Mientras tanto, {nombreMes(habilitado)} queda en pausa, conservando lo cargado hasta el momento.</p>
-              <p>Para retomarlo, cerrá {nombreMes(cerrados[0])} y volvé a habilitar {nombreMes(habilitado)} desde "Período".</p>
+              <p>Para retomarlo, cerrá {nombreMes(cerrados[0])} y volvé a habilitar {nombreMes(habilitado)} desde "Habilitar sin importar".</p>
             </>
           )}
         </Confirmar>
