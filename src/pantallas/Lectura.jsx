@@ -50,6 +50,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   const comparable = numero !== null && anterior !== null && (!escribiendo || valor.length >= String(anterior).length)
   const consumo = comparable ? numero - anterior : null
   const raro = claseConsumo(consumo)
+  const faltaFoto = !foto && !cargada // en verde va el botón del paso que sigue: la foto o guardar
   const { anteriorTomadaEn } = medidor
   const dias = anteriorTomadaEn ? diasEntre(anteriorTomadaEn, cargada?.tomadaEn ?? ahora) : null
 
@@ -88,7 +89,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
       return
     }
     setError('')
-    if (!foto && !cargada) dialogoFoto.current.showModal()
+    if (faltaFoto) dialogoFoto.current.showModal()
     else if (menor) dialogo.current.showModal()
     else guardar()
   }
@@ -171,13 +172,13 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <>
             <div className="foto">
               {imagen && <button type="button" className="miniatura" aria-label="Ver la foto grande" onClick={() => ampliada.current.showModal()}><img src={imagen} alt={`Medidor del lote ${lote}`} /></button>}
-              <label className={`boton ${preparando ? 'inactivo' : ''}`}>
+              <label className={`boton ${faltaFoto ? 'principal' : ''} ${preparando ? 'inactivo' : ''}`}>
                 <span><Camera size={20} /> {preparando ? 'Preparando la foto…' : imagen ? 'Cambiar la foto' : 'Sacar la foto'}</span>
                 <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
               </label>
             </div>
             {error && <p className="aviso malo" role="alert">{error}</p>}
-            <button className="principal" disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
+            <button className={faltaFoto ? '' : 'principal'} disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
             {cargada && <button type="button" className="borrar" onClick={() => setConfirmarBorrar(true)} disabled={guardando}>Borrar lectura</button>}
           </>
         )}
