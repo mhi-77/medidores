@@ -9,7 +9,13 @@ import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
 const ULTIMO_MOTIVO = 'motivo-sin-foto'
-const MOTIVOS = ['Vidrio sucio o empañado', 'Reflejo o poca luz', 'No se puede acercar el celular', 'No funciona la cámara']
+const MOTIVOS = [
+  'La foto no sale legible',
+  'Falla en celular o cámara',
+  'Toma con carga diferida',
+  'La informó el titular u otro',
+  'Problemas de acceso o en medidor',
+]
 
 // El número a medio cargar se guarda, por si el celular cierra la app al abrir la cámara.
 function leerBorrador(mes, lote) {
