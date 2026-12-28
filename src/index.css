@@ -65,7 +65,11 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .fila > .principal, .fila > .peligro { flex: 1 0 auto; }
 .periodo { flex: 1; font-size: var(--filtros); }
 .progreso { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-.fijo { display: flex; flex-direction: column; gap: 0.75rem; }
+.fijo { display: flex; flex-direction: column; gap: 6px; }
+.fijo :is(input, select, .filtros button) { min-height: 36px; padding-block: 3px; }
+.fijo :is(.rotulo, .periodo, .filtros) > span { flex: none; width: 3.9em; margin: 0; }
+.periodo > span { display: inline-block; }
+input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color: var(--verde); } /* hay un filtro puesto */
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .filtros button { border-radius: 12px; font-size: 0.9rem; min-height: 39.6px; padding-block: 6px; }
 .grupos { display: flex; flex-wrap: wrap; gap: 6px 2rem; }
@@ -77,8 +81,12 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .filtros [aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
 
 .lista { list-style: none; padding: 0; border-top: 1px solid var(--borde); }
-.lista button { display: flex; width: 100%; gap: 0.75rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: 10px 4px; }
-.lote { font-weight: 700; min-width: 3.4rem; }
+.lista button { display: flex; width: 100%; gap: 0.5rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: 5px 4px; line-height: 1.3; }
+.lote { font-weight: 700; min-width: 2.9rem; }
+.lista .titular { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista .valor { min-width: 4rem; }
+.con-foto { display: flex; color: var(--tenue); }
+.con-foto .lucide-camera-off { color: #b45309; }
 .titular { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lista small { display: block; color: var(--tenue); font-weight: 400; }
 .valor { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -292,9 +300,14 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
   .progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
   :is(.lista, .t-padron) .en-celular { display: none; }
-  .titulos, .lista button { display: grid; grid-template-columns: 15% 1fr 18% 20%; gap: 0; padding: 8px 4px; } /* Lote, Titular, Calle, Lectura */
+  .titulos, .lista button { display: grid; grid-template-columns: 72px 1fr 18% 10% 16%; gap: 0; padding: 6px 4px; } /* Lote, Titular, Calle, Foto, Lectura */
   .titulos { font-weight: 700; font-size: 0.9rem; }
   .titulos span:last-child { text-align: right; }
   .calle { display: block; }
   .titulos + .lista { margin-top: -0.75rem; }
 }
+
+.va .cargado .valor:not(.espera) { color: var(--verde-oscuro); }
+.vb .lista .lote { flex: none; width: 3.5rem; padding: 2px 0; border-radius: 6px; text-align: center; }
+.vb .cargado .lote { background: #dcf3ea; color: var(--verde-oscuro); }
+.vc .cargado button { background: #eef9f4; }

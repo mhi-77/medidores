@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CircleCheck, Clock } from 'lucide-react'
+import { Camera, CameraOff, CircleCheck, Clock } from 'lucide-react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { CALLES, nombreCalle } from '../servicios/calles'
@@ -10,7 +10,14 @@ import ConfirmarDescarte from '../components/ConfirmarDescarte'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
-const MOSTRAR = [['cargados', 'Sólo cargados', CircleCheck], ['pendientes', 'Sólo pendientes', Clock]]
+const MOSTRAR = [['cargados', 'Cargados', CircleCheck], ['pendientes', 'Pendientes', Clock]]
+
+// Una corrección que sólo cambia el número no trae foto ni motivo: valen los de la lectura ya enviada.
+function ConFoto({ medidor: { pendiente, lectura } }) {
+  if (pendiente?.foto || (!pendiente?.sinFoto && lectura?.foto)) return <Camera size={18} aria-label="Con foto" />
+  if (pendiente?.sinFoto || lectura?.sinFoto) return <CameraOff size={18} aria-label="Sin foto" />
+  return null
+}
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
 
@@ -203,9 +210,9 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const hechos = medidores.filter(cargado).length
   const calles = CALLES.filter(([numero]) => medidores.some((m) => m.calle === numero))
   const buscado = busqueda.trim().toLowerCase()
-  const visibles = medidores.filter((m) =>
-    (!calle || m.calle === calle)
-    && (!solo || cargado(m) === (solo === 'cargados'))
+  const deLaCalle = medidores.filter((m) => !calle || m.calle === calle)
+  const visibles = deLaCalle.filter((m) =>
+    (!solo || cargado(m) === (solo === 'cargados'))
     && (!buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)))
 
   return (
@@ -214,16 +221,16 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       <div className="fila">
         {habilitado && ultimoCerrado
           ? (
-              <label className="rotulo">Período:<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
+              <label className="rotulo"><span>Período:</span><select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
                 <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo ver)</option>
               </select></label>
             )
-          : <span className="periodo">Período: <strong>{nombreMes(mes)}</strong></span>}
+          : <span className="periodo"><span>Período:</span> <strong>{nombreMes(mes)}</strong></span>}
         <strong className="progreso" data-final={`${medidores.length} de ${medidores.length}`}>{hechos} de {medidores.length}</strong>
       </div>
 
-      <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+      <label className="rotulo"><span>Buscar:</span><input type="search" placeholder="Lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
       <div className="grupos">
         {calles.length > 1 && (
           <div className="filtros" role="group" aria-label="Calle">
@@ -237,7 +244,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
         <div className="filtros" role="group" aria-label="Mostrar">
           <span>Mostrar:</span>
           {MOSTRAR.map(([id, nombre, Icono]) => (
-            <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre}</button>
+            <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre} ({deLaCalle.filter((m) => cargado(m) === (id === 'cargados')).length})</button>
           ))}
         </div>
       </div>
@@ -276,14 +283,15 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       )}
       {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarElegidas} onCancelar={() => setADescartar(null)} />}
 
-      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
+      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Foto</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
-          <li key={m.lote}>
+          <li key={m.lote} className={cargado(m) ? 'cargado' : undefined}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
               <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
               <span className="calle">{nombreCalle(m.calle)}</span>
+              <span className="con-foto"><ConFoto medidor={m} /></span>
               <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
                 {m.pendiente && <small>sin enviar</small>}
