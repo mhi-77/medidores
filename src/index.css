@@ -237,6 +237,8 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .t-revision th:nth-child(8) { width: 160px; } /* Observación */
 .t-revision th:nth-child(9) { width: 164px; } /* Botones */
 .t-revision :is(th, td):nth-child(6) { padding-left: 20px; }
+.revisada { min-height: 0; margin-right: 8px; padding: 0; border: 0; background: none; font-size: inherit; text-align: right; vertical-align: middle; }
+.revisada:disabled { opacity: 1; }
 .t-revision .junto { white-space: normal; } /* la cargada y la corregida, en dos renglones */
 .consumo { color: var(--tenue); font-variant-numeric: tabular-nums; }
 .consumo.negativo, .consumo.alto { font-weight: 700; }

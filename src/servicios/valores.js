@@ -26,5 +26,8 @@ export const esDudosa = (m) => claseConsumo(consumoDe(m)) !== ''
 // Dudosa, y la administración todavía no la dio por buena.
 export const paraRevisar = (m) => esDudosa(m) && !m.lectura.revisada
 
+// Dudosa, y la administración la dio por buena.
+export const estaRevisada = (m) => esDudosa(m) && m.lectura.revisada
+
 // 12345 → 12.345. Sólo para mostrar: al escribir, copiar y exportar va sin punto.
 export const conMiles = (n) => n === null || n === undefined ? n : n.toLocaleString('es-AR')

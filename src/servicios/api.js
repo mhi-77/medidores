@@ -42,4 +42,5 @@ export const api = {
   registrarDescarga: (mes, medidores) =>
     conJson('POST')(`/api/periodos/${mes}/descarga`, { fotos: medidores.map((m) => [m.lote, m.lectura.foto.split('?v=')[1]]) }),
   marcarRevisada: (mes, lote) => conJson('POST')(`/api/lecturas/${rutaLote(mes, lote)}/revisada`),
+  desmarcarRevisada: (mes, lote) => conJson('DELETE')(`/api/lecturas/${rutaLote(mes, lote)}/revisada`),
 }

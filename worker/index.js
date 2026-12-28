@@ -17,7 +17,8 @@ const RUTAS = [
   ['PUT', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.guardarLectura(c.request, c.env, c.ctx, c.usuario, c.partes)],
   ['DELETE', '/api/lecturas/:mes/:lote', 'todos', (c) => lecturas.borrarLectura(c.request, c.env, c.usuario, c.partes)],
 
-  ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.partes)],
+  ['POST', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.usuario, c.partes, true)],
+  ['DELETE', '/api/lecturas/:mes/:lote/revisada', 'admin', (c) => admin.marcarRevisada(c.env, c.usuario, c.partes, false)],
   ['GET', '/api/periodos', 'admin', (c) => periodos.resumir(c.env)],
   ['POST', '/api/periodos/:mes/descarga', 'admin', (c) => periodos.registrarDescarga(c.request, c.env, c.usuario, c.partes)],
   ['GET', '/api/periodo/se-elimina', 'admin', (c) => periodos.loQueSeElimina(c.env)],

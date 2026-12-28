@@ -178,8 +178,14 @@ test('la anterior sale del mes previo y la revisión se reinicia al corregir', a
   await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 5, sinFoto: 'medidor nuevo' })
   await pedir('admin', 'POST', `/api/lecturas/${mes}/1/revisada`)
   assert.equal((await deLote('1', mes)).lectura.revisada, true)
+  assert.ok((await deLote('1', mes)).lectura.revisadaPor && (await deLote('1', mes)).lectura.revisadaEn)
+  assert.equal((await pedir('ana', 'DELETE', `/api/lecturas/${mes}/1/revisada`)).estado, 403)
+  await pedir('admin', 'DELETE', `/api/lecturas/${mes}/1/revisada`)
+  assert.deepEqual([(await deLote('1', mes)).lectura.revisada, (await deLote('1', mes)).lectura.revisadaEn], [false, null])
+  await pedir('admin', 'POST', `/api/lecturas/${mes}/1/revisada`)
   await pedir('ana', 'PUT', `/api/lecturas/${mes}/1`, { valor: 6 })
-  assert.equal((await deLote('1', mes)).lectura.revisada, false)
+  const { lectura } = await deLote('1', mes)
+  assert.deepEqual([lectura.revisada, lectura.revisadaPor, lectura.revisadaEn], [false, null, null])
 })
 
 test('corregir sólo el número no cambia la fecha ni quién leyó; una foto nueva sí', async () => {

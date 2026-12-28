@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { claveDe, descartar } from '../servicios/almacen'
 import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
-import { fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
+import { diaMesCompleto, fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
 import { Camera, Copy, FileSpreadsheet, Pencil, Plus, RefreshCw } from 'lucide-react'
-import { claseConsumo, conMiles, conSigno, consumoDe, esDudosa, paraRevisar, valorFinal } from '../servicios/valores'
+import { claseConsumo, conMiles, conSigno, consumoDe, estaRevisada, paraRevisar, valorFinal } from '../servicios/valores'
+import Confirmar from '../components/Confirmar'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
@@ -40,6 +41,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState('')
   const [abierto, setAbierto] = useState(null)
+  const [desmarcar, setDesmarcar] = useState(null)
 
   // Si se cambia rápido de período, la respuesta de un pedido viejo puede llegar última: se ignora.
   const ultimoPedido = useRef(0)
@@ -166,7 +168,11 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td>{m.lectura?.observacion}</td>
                     <td className="acciones">
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
-                      {esDudosa(m) && m.lectura.revisada && 'Revisada '}
+                      {estaRevisada(m) && (
+                        <button className="revisada" title={cerrado ? undefined : 'Volver a "Para revisar"'} disabled={cerrado || ocupado} onClick={() => setDesmarcar(m)}>
+                          Revisada{m.lectura.revisadaEn && <small>{m.lectura.revisadaPor}, {diaMesCompleto(m.lectura.revisadaEn)}</small>}
+                        </button>
+                      )}
                       {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} className="icono" title={m.lectura ? 'Corregir' : 'Cargar'} onClick={() => setAbierto(m.lote)}>{m.lectura ? <Pencil size={18} /> : <Plus size={18} />}</button>}
                     </td>
                   </tr>
@@ -175,6 +181,16 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
             </table>
           </div>
         </>
+      )}
+      {desmarcar && (
+        <Confirmar
+          titulo={`¿Volver el lote ${desmarcar.lote} a "Para revisar"?`}
+          aceptar="Volver a revisar"
+          onCancelar={() => setDesmarcar(null)}
+          onAceptar={() => { setDesmarcar(null); hacer(() => api.desmarcarRevisada(mes, desmarcar.lote)) }}
+        >
+          <p>Se quita la marca "Revisada". La lectura no cambia.</p>
+        </Confirmar>
       )}
     </>
   )

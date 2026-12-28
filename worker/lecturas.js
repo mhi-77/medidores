@@ -27,7 +27,7 @@ export async function planilla(env, mes) {
          )
        )
        SELECT m.*, l.valor, l.tomada_en, l.foto, l.sin_foto, l.observacion, l.revisada, u.nombre AS por,
-         l.corregida_en, c.nombre AS corregida_por,
+         l.corregida_en, c.nombre AS corregida_por, l.revisada_en, r.nombre AS revisada_por,
          p.valor AS anterior, p.mes AS anterior_mes, a.tomada_en AS anterior_tomada_en, e.valor AS en_planilla
        FROM medidores m
        LEFT JOIN previos p ON p.lote = m.lote AND p.n = 1
@@ -36,6 +36,7 @@ export async function planilla(env, mes) {
        LEFT JOIN estados e ON e.lote = m.lote AND e.mes = ?1
        LEFT JOIN usuarios u ON u.id = l.usuario_id
        LEFT JOIN usuarios c ON c.id = l.corregida_por
+       LEFT JOIN usuarios r ON r.id = l.revisada_por
        WHERE m.activo = 1 OR l.lote IS NOT NULL
        ORDER BY m.activo DESC, m.orden`,
     ).bind(mes).all(),
@@ -70,6 +71,8 @@ export async function planilla(env, mes) {
         sinFoto: f.sin_foto,
         observacion: f.observacion,
         revisada: f.revisada === 1,
+        revisadaEn: f.revisada_en,
+        revisadaPor: f.revisada_por,
       },
     })),
   })
@@ -146,6 +149,8 @@ export async function guardarLectura(request, env, ctx, usuario, [mes, lote]) {
       `INSERT INTO lecturas (lote, mes, valor, usuario_id, tomada_en, corregida_por, corregida_en, foto, sin_foto, observacion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (lote, mes) DO UPDATE SET
          revisada = CASE WHEN valor = excluded.valor THEN revisada ELSE 0 END,
+         revisada_por = CASE WHEN valor = excluded.valor THEN revisada_por END,
+         revisada_en = CASE WHEN valor = excluded.valor THEN revisada_en END,
          valor = excluded.valor, usuario_id = excluded.usuario_id, tomada_en = excluded.tomada_en,
          corregida_por = excluded.corregida_por, corregida_en = excluded.corregida_en,
          foto = excluded.foto, sin_foto = excluded.sin_foto, observacion = excluded.observacion`,

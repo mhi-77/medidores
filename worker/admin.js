@@ -3,10 +3,11 @@ import { ErrorHttp, json, leerJson, texto } from './http.js'
 import { borrarFotosViejas, habilitar, leerPeriodos, validarMes, verificarCarga } from './periodos.js'
 import { cifrarClave } from './sesion.js'
 
-export async function marcarRevisada(env, [mes, lote]) {
+// La administración da por buena una lectura dudosa, o deshace esa marca.
+export async function marcarRevisada(env, usuario, [mes, lote], revisada) {
   await verificarCarga(env, validarMes(mes))
-  const { meta } = await env.DB.prepare('UPDATE lecturas SET revisada = 1 WHERE lote = ? AND mes = ?')
-    .bind(lote, mes).run()
+  const { meta } = await env.DB.prepare('UPDATE lecturas SET revisada = ?, revisada_por = ?, revisada_en = ? WHERE lote = ? AND mes = ?')
+    .bind(...(revisada ? [1, usuario.id, Date.now()] : [0, null, null]), lote, mes).run()
   if (!meta.changes) throw new ErrorHttp(404, 'Esa lectura no existe.')
   return json({ ok: true })
 }

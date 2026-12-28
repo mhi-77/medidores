@@ -4,7 +4,7 @@ import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
 import { diaMesCompleto, diasEntre, fechaHora, nombreMes } from '../servicios/fechas'
 import { nombreCalle } from '../servicios/calles'
-import { claseConsumo, conMiles, conSigno, estaCorregida, valorFinal } from '../servicios/valores'
+import { claseConsumo, conMiles, conSigno, estaCorregida, estaRevisada, valorFinal } from '../servicios/valores'
 import { prepararFoto } from '../servicios/foto'
 
 const BORRADOR = 'borrador'
@@ -56,6 +56,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
   const comparable = numero !== null && anterior !== null && (!escribiendo || valor.length >= String(anterior).length)
   const consumo = comparable ? numero - anterior : null
   const raro = claseConsumo(consumo)
+  const revisada = !pendiente && estaRevisada(medidor) && numero === valorFinal(medidor)
   const faltaFoto = !foto && !cargada // en verde va el botón del paso que sigue: la foto o guardar
   const { anteriorTomadaEn } = medidor
   const dias = anteriorTomadaEn ? diasEntre(anteriorTomadaEn, cargada?.tomadaEn ?? ahora) : null
@@ -164,11 +165,11 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <span className="total">Consumo{dias !== null && <small> ({dias} {dias === 1 ? 'día' : 'días'})</small>}</span>
           <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro}`}>{consumo === null ? '—' : `${conSigno(consumo)} kWh`}</output>
         </div>
-        {raro && !bloqueado && <p className="aviso atencion"><TriangleAlert size={20} /> Revisar los valores de lecturas cargados</p>}
+        {raro && !revisada && !bloqueado && <p className="aviso atencion"><TriangleAlert size={20} /> Revisar los valores de lecturas cargados</p>}
 
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
         {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
-        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}{lectura.corregidaEn && `. Corregida por ${lectura.corregidaPor} el ${fechaHora(lectura.corregidaEn)}`}</p>}
+        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}{lectura.corregidaEn && `. Corregida por ${lectura.corregidaPor} el ${fechaHora(lectura.corregidaEn)}`}{estaRevisada(medidor) && lectura.revisadaEn && `. Revisada por ${lectura.revisadaPor} el ${fechaHora(lectura.revisadaEn)}`}</p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
 
         {bloqueado && imagen && <img src={imagen} alt={`Medidor del lote ${lote}`} />}

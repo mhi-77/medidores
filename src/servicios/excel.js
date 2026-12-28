@@ -1,5 +1,5 @@
-import { fechaParaExcel } from './fechas.js'
-import { esMenor, estaCorregida, valorFinal } from './valores.js'
+import { diaMesCompleto, fechaParaExcel } from './fechas.js'
+import { esMenor, estaCorregida, estaRevisada, valorFinal } from './valores.js'
 
 // Las librerías de Excel se cargan sólo al usarlas: los que toman lecturas no las bajan.
 export async function leerFilas(archivo) {
@@ -16,6 +16,7 @@ const observacion = (m) => [
   m.lectura?.observacion,
   m.lectura?.sinFoto && `Sin foto: ${m.lectura.sinFoto}`,
   esMenor(m) && 'Menor que la anterior',
+  estaRevisada(m) && (m.lectura.revisadaEn ? `Revisada por ${m.lectura.revisadaPor} el ${diaMesCompleto(m.lectura.revisadaEn)}` : 'Revisada'),
 ].filter(Boolean).join('. ')
 
 export async function exportarLecturas(mes, medidores) {
