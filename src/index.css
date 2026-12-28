@@ -232,12 +232,12 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .t-revision th:nth-child(3) { width: 84px; } /* Anterior */
 .t-revision th:nth-child(4) { width: 96px; } /* Lectura */
 .t-revision th:nth-child(5) { width: 94px; } /* Consumo */
-.t-revision th:nth-child(6) { width: 128px; } /* Tomada */
+.t-revision th:nth-child(6) { width: 118px; } /* Tomada */
 .t-revision th:nth-child(7) { width: 84px; } /* Foto */
-.t-revision th:nth-child(8) { width: 160px; } /* Observación */
-.t-revision th:nth-child(9) { width: 164px; } /* Botones */
+.t-revision th:nth-child(8) { width: 146px; } /* Observación */
+.t-revision th:nth-child(9) { width: 188px; } /* Botones */
 .t-revision :is(th, td):nth-child(6) { padding-left: 20px; }
-.revisada { min-height: 0; margin-right: 8px; padding: 0; border: 0; background: none; font-size: inherit; text-align: right; vertical-align: middle; }
+.revisada { max-width: 118px; margin-right: 4px; white-space: normal; overflow-wrap: anywhere; padding: 0; border: 0; background: none; font-size: inherit; text-align: right; vertical-align: middle; }
 .revisada:disabled { opacity: 1; }
 .t-revision .junto { white-space: normal; } /* la cargada y la corregida, en dos renglones */
 .consumo { color: var(--tenue); font-variant-numeric: tabular-nums; }

@@ -1,4 +1,4 @@
-import { Camera, TriangleAlert } from 'lucide-react'
+import { Camera, CircleCheck, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
@@ -165,11 +165,12 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <span className="total">Consumo{dias !== null && <small> ({dias} {dias === 1 ? 'día' : 'días'})</small>}</span>
           <output htmlFor="actual" className={`total ${consumo === null ? 'tenue' : raro}`}>{consumo === null ? '—' : `${conSigno(consumo)} kWh`}</output>
         </div>
+        {revisada && <p className="aviso bueno atencion"><CircleCheck size={20} /> Revisada por {lectura.revisadaEn ? `${lectura.revisadaPor} el ${fechaHora(lectura.revisadaEn)}` : 'la administración'}</p>}
         {raro && !revisada && !bloqueado && <p className="aviso atencion"><TriangleAlert size={20} /> Revisar los valores de lecturas cargados</p>}
 
         {pendiente && <p className="aviso">Guardada en este celular, sin enviar.</p>}
         {!pendiente && estaCorregida(medidor) && <p className="aviso">Se cargó <s>{conMiles(lectura.valor)}</s> y la administración lo corrigió en su planilla: <strong>{conMiles(valorFinal(medidor))}</strong></p>}
-        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}{lectura.corregidaEn && `. Corregida por ${lectura.corregidaPor} el ${fechaHora(lectura.corregidaEn)}`}{estaRevisada(medidor) && lectura.revisadaEn && `. Revisada por ${lectura.revisadaPor} el ${fechaHora(lectura.revisadaEn)}`}</p>}
+        {lectura && <p className="tenue">Cargada por {lectura.por} el {fechaHora(lectura.tomadaEn)}{lectura.corregidaEn && `. Corregida por ${lectura.corregidaPor} el ${fechaHora(lectura.corregidaEn)}`}</p>}
         {cargada?.observacion && <p className="tenue">Observación: {cargada.observacion}</p>}
 
         {bloqueado && imagen && <img src={imagen} alt={`Medidor del lote ${lote}`} />}
