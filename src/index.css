@@ -92,6 +92,7 @@ td small { display: block; color: var(--tenue); font-weight: 400; }
 .logo { font-size: 48px; }
 .lectura { max-width: 480px; width: 100%; margin: 0 auto; }
 .lectura form > .enlace { margin-block: -8px; }
+.lectura :is(button, .boton):not(.enlace, .principal, .peligro, .miniatura) { border-color: #a3aaa7; }
 .lectura img { width: 100%; max-height: 320px; object-fit: contain; background: #111; border-radius: 8px; }
 .cabecera { display: flex; gap: 14px; align-items: center; }
 .cabecera h1 { flex: none; min-width: 74px; padding: 6px 12px; border-radius: 10px; background: var(--verde-oscuro); color: #fff; font-size: 1.9rem; line-height: 1.1; text-align: center; }
