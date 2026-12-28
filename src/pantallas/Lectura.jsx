@@ -186,7 +186,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
 
       {confirmarBorrar && (
         <Confirmar titulo={`¿Borrar la lectura del lote ${lote}?`} aceptar="Borrar lectura" peligro onAceptar={borrar} onCancelar={() => setConfirmarBorrar(false)}>
-          <p>Se borran el número y la foto de {nombreMes(mes)}.</p>
+          <p>Se borran el número y la foto del período {nombreMes(mes)}.</p>
         </Confirmar>
       )}
       {imagen && (
