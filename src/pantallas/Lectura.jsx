@@ -13,7 +13,7 @@ const MOTIVOS = [
   'La foto no sale legible',
   'Falla en celular o cámara',
   'Toma con carga diferida',
-  'La informó el titular u otro',
+  'Informada por otro',
   'Problemas de acceso o en medidor',
 ]
 
