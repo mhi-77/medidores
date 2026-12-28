@@ -229,7 +229,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .fija td { overflow-wrap: anywhere; }
 .t-revision { min-width: 1040px; }
 .t-revision th:nth-child(1) { width: 56px; } /* Lote */
-.t-revision th:nth-child(2) { width: 178px; } /* Titular */
+.t-revision th:nth-child(2) { width: 180px; } /* Titular */
 .t-revision th:nth-child(3) { width: 76px; } /* Anterior */
 .t-revision th:nth-child(4) { width: 78px; } /* Lectura */
 .t-revision th:nth-child(5) { width: 84px; } /* Consumo */
