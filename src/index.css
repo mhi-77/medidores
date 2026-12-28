@@ -229,12 +229,12 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .fija td { overflow-wrap: anywhere; }
 .t-revision { min-width: 1040px; }
 .t-revision th:nth-child(1) { width: 56px; } /* Lote */
-.t-revision th:nth-child(2) { width: 150px; } /* Titular */
+.t-revision th:nth-child(2) { width: 170px; } /* Titular */
 .t-revision th:nth-child(3) { width: 76px; } /* Anterior */
 .t-revision th:nth-child(4) { width: 78px; } /* Lectura */
 .t-revision th:nth-child(5) { width: 84px; } /* Consumo */
-.t-revision th:nth-child(6) { width: 128px; } /* Tomada */
-.t-revision th:nth-child(8) { width: 158px; } /* Observación */
+.t-revision th:nth-child(6) { width: 120px; } /* Tomada */
+.t-revision th:nth-child(8) { width: 150px; } /* Observación */
 .t-revision th:nth-child(9) { width: 156px; } /* Botones */
 .t-revision :is(th, td):nth-child(6) { padding-left: 20px; }
 .t-revision :is(th, td):nth-child(8) { padding-right: 4px; }
