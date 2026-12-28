@@ -23,6 +23,9 @@ function abrirFoto(evento) {
   ventana.focus()
 }
 
+// administrador → admin…  El nombre entero se ve al apoyar el mouse.
+const corto = (nombre) => (nombre.length > 5 ? `${nombre.slice(0, 5).trim()}…` : nombre)
+
 const FILTROS = {
   todas: ['Todos', () => true],
   revisar: ['Para revisar', paraRevisar],
@@ -169,8 +172,8 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                     <td className="acciones">
                       {!cerrado && paraRevisar(m) && <button disabled={ocupado} onClick={() => hacer(() => api.marcarRevisada(mes, m.lote))}>Está bien</button>}
                       {estaRevisada(m) && (
-                        <button className="revisada" title={cerrado ? undefined : 'Volver a "Para revisar"'} disabled={cerrado || ocupado} onClick={() => setDesmarcar(m)}>
-                          Revisada{m.lectura.revisadaEn && <small>{m.lectura.revisadaPor}, {diaMesCompleto(m.lectura.revisadaEn)}</small>}
+                        <button className="revisada" title={m.lectura.revisadaEn ? `Revisada por ${m.lectura.revisadaPor} el ${fechaHora(m.lectura.revisadaEn)}` : undefined} disabled={cerrado || ocupado} onClick={() => setDesmarcar(m)}>
+                          Revisada{m.lectura.revisadaEn && <small>{corto(m.lectura.revisadaPor)}, {diaMesCompleto(m.lectura.revisadaEn)}</small>}
                         </button>
                       )}
                       {!cerrado && <button aria-label={`${m.lectura ? 'Corregir' : 'Cargar'} lote ${m.lote}`} className="icono" title={m.lectura ? 'Corregir' : 'Cargar'} onClick={() => setAbierto(m.lote)}>{m.lectura ? <Pencil size={18} /> : <Plus size={18} />}</button>}
