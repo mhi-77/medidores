@@ -15,5 +15,13 @@
   ],
   // R2: fotos. Sin nombre, wrangler crea el espacio al publicar por primera vez.
   "r2_buckets": [{ "binding": "FOTOS" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Enlace de prueba de cada rama (npx wrangler preview): base y fotos aparte, con datos inventados.
+  // Una migración nueva se aplica también en medidores-prueba.
+  "previews": {
+    "d1_databases": [
+      { "binding": "DB", "database_name": "medidores-prueba", "database_id": "e37b346d-a91c-4d98-858d-bd856150b41e" }
+    ],
+    "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "medidores-fotos-prueba" }]
+  }
 }
