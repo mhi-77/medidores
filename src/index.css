@@ -224,19 +224,22 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .acciones button { min-height: 38px; }
 .acciones button + button { margin-left: 6px; }
 
-/* Anchos de columna. La de Titular, sin ancho, se lleva lo que sobra. */
+/* Anchos de columna. La que no tiene ancho (Titular; en Revisión, Foto) se lleva lo que sobra. */
 .fija { table-layout: fixed; }
 .fija td { overflow-wrap: anywhere; }
 .t-revision { min-width: 1040px; }
-.t-revision th:nth-child(1) { width: 64px; } /* Lote */
-.t-revision th:nth-child(3) { width: 84px; } /* Anterior */
-.t-revision th:nth-child(4) { width: 96px; } /* Lectura */
-.t-revision th:nth-child(5) { width: 94px; } /* Consumo */
+.t-revision th:nth-child(1) { width: 56px; } /* Lote */
+.t-revision th:nth-child(2) { width: 150px; } /* Titular */
+.t-revision th:nth-child(3) { width: 76px; } /* Anterior */
+.t-revision th:nth-child(4) { width: 78px; } /* Lectura */
+.t-revision th:nth-child(5) { width: 84px; } /* Consumo */
 .t-revision th:nth-child(6) { width: 128px; } /* Tomada */
-.t-revision th:nth-child(7) { width: 84px; } /* Foto */
-.t-revision th:nth-child(8) { width: 160px; } /* Observación */
-.t-revision th:nth-child(9) { width: 164px; } /* Botones */
+.t-revision th:nth-child(8) { width: 158px; } /* Observación */
+.t-revision th:nth-child(9) { width: 156px; } /* Botones */
 .t-revision :is(th, td):nth-child(6) { padding-left: 20px; }
+.t-revision :is(th, td):nth-child(8) { padding-right: 4px; }
+.t-revision :is(th, td):nth-child(9) { padding-left: 0; }
+.t-revision td:nth-child(8) { font-size: 13px; font-style: italic; line-height: 1.35; }
 .revisada { padding: 0; border: 0; background: none; font-size: inherit; text-align: right; vertical-align: middle; }
 .revisada:disabled { opacity: 1; }
 .revisada .tenue { font-size: smaller; }
