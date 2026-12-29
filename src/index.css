@@ -281,7 +281,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .lista li:not(.cargado, .atender) + li:not(.cargado, .atender) { border-top: 1px solid var(--borde); }
   :is(.cargado, .atender) { margin-top: 6px; }
   :is(.cargado, .atender) button { border: 1px solid #c3cfca; border-radius: 12px; }
-  .atender button { border-color: #d97706; } /* para revisar o sin enviar */
+  .atender button { border-color: #d97706; box-shadow: inset 0 0 0 0.5px #d97706; } /* para revisar o sin enviar: 1,5 px sin correr el contenido */
   .cargado + :not(.cargado, .atender), .atender + :not(.cargado, .atender) { margin-top: 6px; }
   .estado { display: flex; color: var(--verde-oscuro); text-align: right; }
   .estado small:not(.tenue), .atender .estado { color: #b45309; }
