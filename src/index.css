@@ -81,7 +81,7 @@ input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color
 
 .lista { list-style: none; padding: 0; border-top: 1px solid var(--borde); }
 .lista button { display: flex; width: 100%; gap: 0.5rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: 10px 4px; }
-.cargado button { background: #f7f9f8; }
+.cargado button { background: #e4ebe8; }
 .lote { font-weight: 700; min-width: 2.9rem; }
 .lista .titular { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista .valor { min-width: 4rem; }
