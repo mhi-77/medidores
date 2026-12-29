@@ -24,10 +24,10 @@ function abrirFoto(evento) {
 }
 
 const FILTROS = {
-  todas: ['Todos', () => true],
   revisar: ['Para revisar', paraRevisar],
   faltan: ['Sin lectura', (m) => !m.lectura],
   sinFoto: ['Sin foto', (m) => m.lectura?.sinFoto],
+  observacion: ['Con observación', (m) => m.lectura?.observacion],
 }
 
 export default function Revision({ usuario, periodos, onPeriodos }) {
@@ -36,7 +36,8 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   const mes = elegidoParaVer ?? habilitado ?? cerrados[0]
   const cerrado = mes !== habilitado
   const [planilla, setPlanilla] = useState(null)
-  const [filtro, setFiltro] = useState('todas')
+  const [filtro, setFiltro] = useState(null) // uno de FILTROS o null: todos
+  const [busqueda, setBusqueda] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState('')
@@ -88,6 +89,9 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   }
 
   const lista = planilla?.mes === mes ? planilla.medidores.filter((m) => m.enRecorrida || m.lectura) : null
+  const buscado = busqueda.trim().toLowerCase()
+  const visibles = lista?.filter((m) => (!filtro || FILTROS[filtro][1](m))
+    && (!buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)))
   const revisar = lista?.filter(paraRevisar).length
   const faltan = lista?.filter(FILTROS.faltan[1]).length
 
@@ -125,21 +129,28 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
 
   return (
     <>
-      <div className="fila">
-        <label className="rotulo">Período:<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
-          {[habilitado, ...cerrados].filter(Boolean).map((m) => <option key={m} value={m}>{nombreMes(m)}{m === habilitado ? ' (habilitado)' : ' (cerrado)'}</option>)}
+      <div className="cabeza-revision">
+        <label className="rotulo"><span>Período:</span><select value={mes} onChange={(e) => setElegidoParaVer(e.target.value)}>
+          {[habilitado, ...cerrados].filter(Boolean).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
         </select></label>
-        <button onClick={cargar} aria-label="Actualizar"><RefreshCw size={18} /><span className="en-pc"> Actualizar</span></button>
+        {lista && <strong className="progreso">{lista.length - faltan} de {lista.length}</strong>}
+        <button className="actualizar" onClick={cargar} title="Actualizar" aria-label="Actualizar"><RefreshCw size={18} /></button>
+        <div className="exportar">
+          <button className="principal" onClick={copiar} disabled={!lista?.length}><Copy size={18} /> Copiar lecturas</button>
+          <button onClick={exportar} disabled={!lista?.length}><FileSpreadsheet size={18} /> Exportar a Excel</button>
+        </div>
+        <label className="rotulo buscar"><span>Buscar:</span><input type="search" placeholder="Lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
+        <div className="filtros" role="group" aria-label="Mostrar">
+          {Object.entries(FILTROS).map(([id, [nombre, cumple]]) => (
+            <button key={id} aria-pressed={filtro === id} onClick={() => setFiltro(filtro === id ? null : id)}>{nombre} ({lista?.filter(cumple).length ?? 0})</button>
+          ))}
+        </div>
       </div>
       {error && <p className="aviso malo" role="alert">{error}</p>}
       {!lista && !error && <p className="centrado tenue">Cargando…</p>}
       {lista && (
         <>
-          <p>{lista.length - faltan} de {lista.length} medidores con lectura. {cerrado && `Período cerrado: no se puede corregir${mes === cerrados[0] ? ' salvo que lo reabras desde "Período"' : ''}. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Período".`}`}</p>
-          <div className="fila">
-            <button className="principal" onClick={copiar} disabled={!lista.length}><Copy size={18} /> Copiar lecturas</button>
-            <button onClick={exportar} disabled={!lista.length}><FileSpreadsheet size={18} /> Exportar a Excel</button>
-          </div>
+          {cerrado && <p>{`Período cerrado: no se puede corregir${mes === cerrados[0] ? ' salvo que lo reabras desde "Período"' : ''}. ${habilitado ? `Ahora se carga ${nombreMes(habilitado)}.` : `Para habilitar ${nombreMes(proximoPeriodo(periodos))}, importá el padrón en "Período".`}`}</p>}
           {lista.some((m) => m.lectura?.fotoEliminada) && <p className="tenue">Las fotos de este período se eliminaron: sólo se conservan las del período habilitado y las del anterior.</p>}
           {copiado && (
             <div className="aviso bueno" role="status">
@@ -147,16 +158,11 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
               {(faltan > 0 || revisar > 0) && <p>Ojo: {[faltan > 0 && `faltan ${faltan} lecturas`, revisar > 0 && `hay ${revisar} para revisar`].filter(Boolean).join(' y ')}.</p>}
             </div>
           )}
-          <div className="filtros">
-            {Object.entries(FILTROS).map(([id, [nombre, cumple]]) => (
-              <button key={id} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{nombre} ({lista.filter(cumple).length})</button>
-            ))}
-          </div>
           <div className="tabla">
             <table className="fija t-revision">
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th className="der">Consumo</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
               <tbody>
-                {lista.filter(FILTROS[filtro][1]).map((m) => (
+                {visibles.map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
                     <td>{m.lote}</td>
                     <td>{m.titular}</td>
@@ -180,6 +186,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
               </tbody>
             </table>
           </div>
+          {!visibles.length && <p className="centrado tenue">No hay lotes con ese filtro.</p>}
         </>
       )}
       {desmarcar && (
