@@ -275,7 +275,16 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   /* Período, búsqueda y filtros quedan a la vista al bajar la lista. Los márgenes negativos tapan el de main. */
   .fijo { position: sticky; top: 0; z-index: 1; background: #fff; margin: -1rem -1rem -0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid #999; box-shadow: 0 4px 10px rgb(90 90 90 / 0.3); }
   .fijo + .aviso { margin-top: 0.75rem; }
-  .fijo + .lista { border-top: 0; }
+  .lista { border-top: 0; }
+  /* Los cargados son una tarjeta; los pendientes, un renglón con su línea. */
+  .lista button { padding: 8px 12px; border-bottom: 0; }
+  .lista li:not(.cargado, .atender) + li:not(.cargado, .atender) { border-top: 1px solid var(--borde); }
+  :is(.cargado, .atender) { margin-top: 6px; }
+  :is(.cargado, .atender) button { border: 1px solid #c3cfca; border-radius: 12px; }
+  .atender button { border-color: #d97706; } /* para revisar o sin enviar */
+  .cargado + :not(.cargado, .atender), .atender + :not(.cargado, .atender) { margin-top: 6px; }
+  .estado { display: flex; color: var(--verde-oscuro); text-align: right; }
+  .estado small:not(.tenue), .atender .estado { color: #b45309; }
   .grupos { flex-direction: column; row-gap: 10px; }
   .grupos .filtros { flex-wrap: nowrap; gap: 5px; }
   .grupos .filtros > span { width: 3.9em; }

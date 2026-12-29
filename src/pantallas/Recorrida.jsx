@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, CameraOff, CircleCheck, Clock } from 'lucide-react'
+import { Camera, CameraOff, Check, CircleCheck, Clock, TriangleAlert } from 'lucide-react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { CALLES, nombreCalle } from '../servicios/calles'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
-import { conMiles } from '../servicios/valores'
+import { conMiles, paraRevisar, valorFinal } from '../servicios/valores'
 import ConfirmarDescarte from '../components/ConfirmarDescarte'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
@@ -17,6 +17,15 @@ function ConFoto({ medidor: { pendiente, lectura } }) {
   if (pendiente?.foto || (!pendiente?.sinFoto && lectura?.foto)) return <Camera size={18} aria-label="Con foto" />
   if (pendiente?.sinFoto || lectura?.sinFoto) return <CameraOff size={18} aria-label="Sin foto" />
   return null
+}
+
+// En el celular va esto en lugar del número: así entran mejor los nombres.
+function Estado({ medidor }) {
+  if (medidor.pendiente) return <small>sin enviar</small>
+  if (medidor.borrando) return <small>borrada, sin enviar</small>
+  if (paraRevisar(medidor)) return <TriangleAlert size={20} aria-label="Para revisar" />
+  if (medidor.lectura) return <Check size={20} aria-label="Cargada" />
+  return valorFinal(medidor) !== null && <small className="tenue">de la planilla</small>
 }
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
@@ -207,6 +216,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const mesesCerrados = [...new Set(deCerrado.map((i) => nombreMes(i.mes)))]
   const rechazadas = cola.filter((i) => i.error && !cerrados.includes(i.mes))
   const cargado = (m) => Boolean(m.lectura || m.pendiente)
+  const atender = (m) => m.pendiente || m.borrando || paraRevisar(m)
   const hechos = medidores.filter(cargado).length
   const calles = CALLES.filter(([numero]) => medidores.some((m) => m.calle === numero))
   const buscado = busqueda.trim().toLowerCase()
@@ -286,13 +296,14 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Foto</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
-          <li key={m.lote} className={cargado(m) ? 'cargado' : undefined}>
+          <li key={m.lote} className={`${cargado(m) ? 'cargado' : ''} ${atender(m) ? 'atender' : ''}`}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
               <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
               <span className="calle">{nombreCalle(m.calle)}</span>
               <span className="con-foto"><ConFoto medidor={m} /></span>
-              <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
+              <span className="estado en-celular"><Estado medidor={m} /></span>
+              <span className={`valor en-pc ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
                 {m.pendiente && <small>sin enviar</small>}
                 {m.borrando && <small>borrada, sin enviar</small>}
