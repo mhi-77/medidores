@@ -68,6 +68,10 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .fijo { display: flex; flex-direction: column; gap: 0.75rem; }
 .fijo :is(input, select) { min-height: 35px; padding-block: 3px; }
 .fijo input { min-height: 40px; }
+.arriba { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: center; } /* Período y Buscar terminan parejos */
+.iconos { display: flex; gap: 5px; }
+.iconos button { flex: 1; min-width: 35px; min-height: 40px; padding: 0; color: #b45309; border-radius: 12px; }
+.iconos button:disabled { color: var(--tenue); }
 .fijo :is(.rotulo, .periodo, .filtros) > span { flex: none; width: 3.9em; margin: 0; }
 .periodo > span { display: inline-block; }
 input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color: var(--verde); } /* hay un filtro puesto */
@@ -79,7 +83,7 @@ input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color
 .grupos .filtros > span { margin-right: 2px; }
 .cargados { color: var(--verde-oscuro); }
 .pendientes { color: #92400e; }
-.filtros [aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
+:is(.filtros, .iconos) [aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
 
 .lista { list-style: none; padding: 0; border-top: 1px solid var(--borde); }
 .lista button { display: flex; width: 100%; gap: 0.5rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: 10px 4px; }
