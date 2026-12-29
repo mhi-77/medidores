@@ -85,14 +85,22 @@ input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color
 .pendientes { color: #92400e; }
 :is(.filtros, .iconos) [aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
 
-.lista { list-style: none; padding: 0; border-top: 1px solid var(--borde); }
-.lista button { display: flex; width: 100%; gap: 0.5rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: 10px 4px; }
+.lista { list-style: none; padding: 0; }
+.lista button { display: flex; width: 100%; gap: 0.5rem; align-items: center; text-align: left; border: 0; border-radius: 0; padding: 8px 12px; }
 .cargado button { background: #e4ebe8; }
+/* Los cargados son una tarjeta; los pendientes, un renglón con su línea. */
+.lista li:not(.cargado, .atender) + li:not(.cargado, .atender) { border-top: 1px solid var(--borde); }
+:is(.cargado, .atender) { margin-top: 6px; }
+:is(.cargado, .atender) button { border: 1px solid #c3cfca; border-radius: 12px; }
+.atender button { border-color: #d97706; box-shadow: inset 0 0 0 0.5px #d97706; } /* para revisar o sin enviar: 1,5 px sin correr el contenido */
+.cargado + :not(.cargado, .atender), .atender + :not(.cargado, .atender) { margin-top: 6px; }
 .lote { font-weight: 700; min-width: 2.9rem; }
 .lista .titular { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista .valor { min-width: 4rem; }
 .con-foto { display: flex; color: var(--tenue); }
 .con-foto .lucide-camera-off { color: #b45309; }
+.estado { display: flex; color: var(--verde-oscuro); text-align: center; }
+.estado small:not(.tenue), .atender .estado { color: #b45309; }
 .titular { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lista small { display: block; color: var(--tenue); font-weight: 400; }
 .valor { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -279,16 +287,6 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   /* Período, búsqueda y filtros quedan a la vista al bajar la lista. Los márgenes negativos tapan el de main. */
   .fijo { position: sticky; top: 0; z-index: 1; background: #fff; margin: -1rem -1rem -0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid #999; box-shadow: 0 4px 10px rgb(90 90 90 / 0.3); }
   .fijo + .aviso { margin-top: 0.75rem; }
-  .lista { border-top: 0; }
-  /* Los cargados son una tarjeta; los pendientes, un renglón con su línea. */
-  .lista button { padding: 8px 12px; border-bottom: 0; }
-  .lista li:not(.cargado, .atender) + li:not(.cargado, .atender) { border-top: 1px solid var(--borde); }
-  :is(.cargado, .atender) { margin-top: 6px; }
-  :is(.cargado, .atender) button { border: 1px solid #c3cfca; border-radius: 12px; }
-  .atender button { border-color: #d97706; box-shadow: inset 0 0 0 0.5px #d97706; } /* para revisar o sin enviar: 1,5 px sin correr el contenido */
-  .cargado + :not(.cargado, .atender), .atender + :not(.cargado, .atender) { margin-top: 6px; }
-  .estado { display: flex; color: var(--verde-oscuro); text-align: right; }
-  .estado small:not(.tenue), .atender .estado { color: #b45309; }
   .grupos { flex-direction: column; row-gap: 10px; }
   .grupos .filtros { flex-wrap: nowrap; gap: 5px; }
   .grupos .filtros > span { width: 3.9em; }
@@ -318,9 +316,13 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
   .progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
   :is(.lista, .t-padron) .en-celular { display: none; }
-  .titulos, .lista button { display: grid; grid-template-columns: 72px 1fr 18% 10% 16%; gap: 0; padding: 8px 4px; } /* Lote, Titular, Calle, Foto, Lectura */
+  .titulos, .lista button { display: grid; grid-template-columns: 72px 1fr 18% 72px 96px 15%; gap: 0; padding: 7px 12px; } /* Lote, Titular, Calle, Foto, Estado, Lectura */
+  .titulos span:is(:nth-child(4), :nth-child(5)) { text-align: center; }
+  :is(.con-foto, .estado) { justify-content: center; }
+  .lista .valor small { display: none; } /* ya lo dice Estado */
   .titulos { font-weight: 700; font-size: 0.9rem; }
   .titulos span:last-child { text-align: right; }
   .calle { display: block; }
-  .titulos + .lista { margin-top: -0.75rem; }
+  .lista .titular { padding-right: 12px; }
+  .titulos + .lista { margin-top: -1.1rem; }
 }

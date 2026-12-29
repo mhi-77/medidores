@@ -29,7 +29,7 @@ const conAlerta = (m) => !m.pendiente && paraRevisar(m)
 const FILTROS = { cargados: cargado, pendientes: (m) => !cargado(m), sinFoto, revisar: conAlerta }
 const ICONOS = [['sinFoto', 'Ver los que no tienen foto', CameraOff], ['revisar', 'Ver los que hay que revisar', TriangleAlert]]
 
-// En el celular va esto en lugar del número: así entran mejor los nombres.
+// En el celular va en lugar del número, así entran mejor los nombres. En PC van los dos.
 function Estado({ medidor }) {
   if (medidor.pendiente) return <small>sin enviar</small>
   if (medidor.borrando) return <small>borrada, sin enviar</small>
@@ -306,7 +306,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       )}
       {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarElegidas} onCancelar={() => setADescartar(null)} />}
 
-      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Foto</span><span>Lectura</span></div>}
+      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Foto</span><span>Estado</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
           <li key={m.lote} className={`${cargado(m) ? 'cargado' : ''} ${atender(m) ? 'atender' : ''}`}>
@@ -315,11 +315,9 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
               <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
               <span className="calle">{nombreCalle(m.calle)}</span>
               <span className="con-foto"><ConFoto medidor={m} /></span>
-              <span className="estado en-celular"><Estado medidor={m} /></span>
+              <span className="estado"><Estado medidor={m} /></span>
               <span className={`valor en-pc ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
-                {m.pendiente && <small>sin enviar</small>}
-                {m.borrando && <small>borrada, sin enviar</small>}
               </span>
             </button>
           </li>
