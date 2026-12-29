@@ -107,7 +107,7 @@ input[type='search']:not(:placeholder-shown) { background: #e6f5f0; border-color
 .junto { white-space: nowrap; }
 s { color: var(--tenue); font-weight: 400; }
 td small { display: block; color: var(--tenue); font-weight: 400; }
-.espera, .espera small { color: #92400e; }
+.espera, .espera small, :is(.lista, td) .ya-no-esta { color: #92400e; }
 
 .ingreso { max-width: 360px; padding-top: 12vh; }
 .ingreso h1, .ingreso > .tenue, .logo { text-align: center; }

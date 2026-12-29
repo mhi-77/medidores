@@ -193,7 +193,8 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
               </div>
             </div>
             {error && <p className="aviso malo" role="alert">{error}</p>}
-            <button className={faltaFoto ? '' : 'principal'} disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
+            {/* Sin esto, al tocarlo el número pierde el foco, aparece el aviso de revisar, el botón baja y el toque cae afuera. */}
+            <button className={faltaFoto ? '' : 'principal'} disabled={preparando || guardando} onMouseDown={(e) => e.preventDefault()}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
             {cargada && <button type="button" className="borrar" onClick={() => setConfirmarBorrar(true)} disabled={guardando}>Borrar lectura</button>}
           </>
         )}

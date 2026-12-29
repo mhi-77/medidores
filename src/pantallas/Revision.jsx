@@ -179,7 +179,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
                 {ordenar(visibles, orden).map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
                     <td>{m.lote}</td>
-                    <td>{m.titular}</td>
+                    <td>{m.titular}{!m.enPadron && <small className="ya-no-esta">Ya no está en el padrón</small>}</td>
                     <td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className="der"><strong><Valor medidor={m} /></strong></td>
                     <td className={`der consumo ${claseConsumo(consumoDe(m))}`}>{consumoDe(m) === null ? '—' : conSigno(consumoDe(m))}</td>

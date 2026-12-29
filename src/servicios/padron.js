@@ -75,14 +75,19 @@ export function interpretarPadron(filas, mes) {
     estados.set(nombre, i)
   })
   const datos = filas.slice(inicio + 1)
-  const tieneDatos = (nombre) => estados.has(nombre) && datos.some((fila) => limpiar(fila[estados.get(nombre)]))
+  // Una columna toda en blanco o en 0 todavía no se cargó.
+  const tieneDatos = (nombre) => estados.has(nombre) && datos.some((fila) => leerEstado(fila[estados.get(nombre)]) || leerEstado(fila[estados.get(nombre)]) === undefined)
 
-  // En enero, el estado previo está en DIC (planilla del año anterior) o en ANTES (planilla nueva,
-  // con todos los meses vacíos). Si hay meses con datos y DIC está vacía, falta completarla: ANTES
-  // sería el estado de un año atrás.
   let previa = columnaDe(restarMeses(mes, 1))
-  if (previa === 'DIC' && !MESES.some(tieneDatos) && estados.has('ANTES')) previa = 'ANTES'
   if (!estados.has(previa)) throw new Error(`Falta la columna "${previa}", de donde sale la lectura anterior.`)
+  // Al empezar el año la planilla se vacía y el estado de diciembre queda en ANTES. ENE puede
+  // estar ya cargada. Si hay datos en otros meses, es la planilla del año que termina: ahí
+  // ANTES es el estado de un año atrás y lo que falta es completar DIC.
+  if (previa === 'DIC' && !tieneDatos('DIC')) {
+    if (MESES.slice(1).some(tieneDatos)) throw new Error('La columna "DIC" está vacía y hay otros meses con datos. Completá DIC, de donde sale la lectura anterior.')
+    previa = 'ANTES'
+    if (!estados.has(previa)) throw new Error('Falta la columna "ANTES": con DIC vacía, de ahí sale la lectura anterior.')
+  }
 
   const errores = []
   const vistos = new Set()
