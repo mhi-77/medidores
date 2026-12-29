@@ -1,4 +1,4 @@
-import { Camera, CircleCheck, TriangleAlert } from 'lucide-react'
+import { Camera, CircleCheck, Image, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Confirmar from '../components/Confirmar'
 import { ErrorApi, mensajeDe } from '../servicios/api'
@@ -84,7 +84,7 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
       setFoto(await prepararFoto(archivo))
       setSinFoto(null)
     } catch {
-      setError('No se pudo leer la foto. Probá sacarla de nuevo.')
+      setError('No se pudo leer la foto. Probá de nuevo o con otra.')
     }
     setPreparando(false)
   }
@@ -180,10 +180,17 @@ export default function Lectura({ mes, medidor, bloqueado = false, onGuardar, on
           <>
             <div className="foto">
               {imagen && <button type="button" className="miniatura" aria-label="Ver la foto grande" onClick={() => ampliada.current.showModal()}><img src={imagen} alt={`Medidor del lote ${lote}`} /></button>}
-              <label className={`boton ${faltaFoto ? 'principal' : ''} ${preparando ? 'inactivo' : ''}`}>
-                <span><Camera size={20} /> {preparando ? 'Preparando la foto…' : imagen ? 'Cambiar la foto' : 'Sacar la foto'}</span>
-                <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
-              </label>
+              {/* Con "capture" el celular abre directo la cámara y no deja elegir una foto guardada: por eso son dos. */}
+              <div className={`elegir ${imagen ? 'apilados' : ''}`}>
+                <label className={`boton ${preparando ? 'inactivo' : ''}`}>
+                  <span><Image size={20} /> {imagen ? 'Adjuntar otra' : 'Adjuntar'}</span>
+                  <input type="file" accept="image/*" onChange={elegirFoto} disabled={preparando} />
+                </label>
+                <label className={`boton ${faltaFoto ? 'principal' : ''} ${preparando ? 'inactivo' : ''}`}>
+                  <span><Camera size={20} /> {preparando ? 'Preparando…' : imagen ? 'Sacar otra' : 'Sacar foto'}</span>
+                  <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} disabled={preparando} />
+                </label>
+              </div>
             </div>
             {error && <p className="aviso malo" role="alert">{error}</p>}
             <button className={faltaFoto ? '' : 'principal'} disabled={preparando || guardando}>{guardando ? 'Guardando…' : 'Guardar lectura'}</button>
