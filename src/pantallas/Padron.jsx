@@ -70,7 +70,7 @@ export default function Padron({ mes }) {
                 <div key={id} className="filtros" role="group" aria-label={rotulo}>
                   <span>{rotulo}:</span>
                   {opciones.map(([nombre, prueba], i) => (
-                    <button key={nombre} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="cuenta">({resto.filter(prueba).length})</span></button>
+                    <button key={nombre} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="en-pc">({resto.filter(prueba).length})</span></button>
                   ))}
                 </div>
               )
@@ -81,7 +81,7 @@ export default function Padron({ mes }) {
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th>Calle del medidor</th><th><span className="en-pc">En la recorrida</span><span className="en-celular">Recorrida</span></th></tr></thead>
               <tbody>
                 {visibles.map((m) => (
-                  <tr key={m.lote}>
+                  <tr key={m.lote} className={m.enRecorrida ? undefined : 'afuera'}>
                     <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span><small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
                     <td><label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label></td>

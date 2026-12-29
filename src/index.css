@@ -279,6 +279,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 
 .t-padron td { padding-block: 2px; }
 .t-padron .tilde { min-height: 32px; }
+.t-padron .afuera td, .t-padron .afuera :is(small, .tenue) { color: #767676; } /* no están en la recorrida */
 .filtros-padron { display: flex; align-items: center; gap: 0.75rem 1.75rem; }
 .filtros-padron input { min-height: 40px; padding-block: 4px; }
 .filtros-padron .filtros { flex: none; align-items: center; font-size: var(--filtros); }
@@ -328,10 +329,11 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .t-padron .tilde { flex-direction: column; justify-content: center; gap: 1px; min-height: 40px; }
   .t-padron .tilde .tenue { font-size: 0.78rem; line-height: 1.1; }
   .t-padron .tilde input { margin: 0; }
-  .filtros-padron { flex-direction: column; align-items: stretch; gap: 10px; }
-  .filtros-padron :is(.rotulo, .filtros) > span { flex: none; width: 4.6em; margin: 0; }
-  .filtros-padron .filtros { flex-wrap: nowrap; }
-  .filtros-padron .filtros button { flex: 1; padding-inline: 8px; }
+  /* El buscador arriba y los dos grupos en un renglón. */
+  .filtros-padron { flex-wrap: wrap; gap: 10px 8px; }
+  .filtros-padron .rotulo { flex: 1 0 100%; }
+  .filtros-padron .filtros { flex: 1 0 auto; flex-wrap: nowrap; gap: 4px; font-size: clamp(0.76rem, 3.82vw, 0.95rem); }
+  .filtros-padron .filtros button { flex: 1; min-width: 34px; padding-inline: 6px; }
 }
 @media (min-width: 701px) {
   /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
