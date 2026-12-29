@@ -1,16 +1,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CircleCheck, Clock } from 'lucide-react'
+import { Camera, CameraOff, Check, CircleCheck, Clock, TriangleAlert } from 'lucide-react'
 import { claveDe, descartar, encolar, guardarCopia, leerCola, leerCopia } from '../servicios/almacen'
 import { api, ErrorApi, mensajeDe } from '../servicios/api'
 import { CALLES, nombreCalle } from '../servicios/calles'
 import { enviarPendientes } from '../servicios/envio'
 import { nombreMes } from '../servicios/fechas'
-import { conMiles } from '../servicios/valores'
+import { conMiles, paraRevisar, valorFinal } from '../servicios/valores'
 import ConfirmarDescarte from '../components/ConfirmarDescarte'
 import Valor from '../components/Valor'
 import Lectura from './Lectura'
 
-const MOSTRAR = [['cargados', 'Sólo cargados', CircleCheck], ['pendientes', 'Sólo pendientes', Clock]]
+const MOSTRAR = [['cargados', 'Cargados', CircleCheck], ['pendientes', 'Pendientes', Clock]]
+
+// Una corrección que sólo cambia el número no trae foto ni motivo: valen los de la lectura ya enviada.
+const conFoto = ({ pendiente, lectura }) => Boolean(pendiente?.foto || (!pendiente?.sinFoto && lectura?.foto))
+const sinFoto = (m) => !conFoto(m) && Boolean(m.pendiente?.sinFoto || m.lectura?.sinFoto)
+
+function ConFoto({ medidor }) {
+  if (conFoto(medidor)) return <Camera size={18} aria-label="Con foto" />
+  if (sinFoto(medidor)) return <CameraOff size={18} aria-label="Sin foto" />
+  return null
+}
+
+const cargado = (m) => Boolean(m.lectura || m.pendiente)
+const conAlerta = (m) => !m.pendiente && paraRevisar(m)
+
+// Se elige uno solo por vez, con palabras o con ícono.
+const FILTROS = { cargados: cargado, pendientes: (m) => !cargado(m), sinFoto, revisar: conAlerta }
+const ICONOS = [['sinFoto', 'Ver los que no tienen foto', CameraOff], ['revisar', 'Ver los que hay que revisar', TriangleAlert]]
+
+// En el celular va en lugar del número, así entran mejor los nombres. En PC van los dos.
+function Estado({ medidor }) {
+  if (medidor.pendiente) return <small>sin enviar</small>
+  if (medidor.borrando) return <small>borrada, sin enviar</small>
+  if (conAlerta(medidor)) return <TriangleAlert size={20} aria-label="Para revisar" />
+  if (medidor.lectura) return <Check size={20} aria-label="Cargada" />
+  return valorFinal(medidor) !== null && <small className="tenue">de la planilla</small>
+}
 
 const RUTA_LOTE = /^#\/(\d{4}-\d\d)\/(.+)$/
 
@@ -45,7 +71,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const [enviando, setEnviando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [calle, setCalle] = useState('')
-  const [solo, setSolo] = useState(null) // 'cargados', 'pendientes' o null: todos
+  const [solo, setSolo] = useState(null) // uno de FILTROS o null: todos
   const [aDescartar, setADescartar] = useState(null) // lecturas a confirmar
   const altura = useRef(0)
   const fijo = useRef(null)
@@ -199,31 +225,35 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
   const deCerrado = cola.filter((i) => i.error && cerrados.includes(i.mes))
   const mesesCerrados = [...new Set(deCerrado.map((i) => nombreMes(i.mes)))]
   const rechazadas = cola.filter((i) => i.error && !cerrados.includes(i.mes))
-  const cargado = (m) => Boolean(m.lectura || m.pendiente)
+  const atender = (m) => m.pendiente || m.borrando || paraRevisar(m)
   const hechos = medidores.filter(cargado).length
   const calles = CALLES.filter(([numero]) => medidores.some((m) => m.calle === numero))
   const buscado = busqueda.trim().toLowerCase()
-  const visibles = medidores.filter((m) =>
-    (!calle || m.calle === calle)
-    && (!solo || cargado(m) === (solo === 'cargados'))
+  const deLaCalle = medidores.filter((m) => !calle || m.calle === calle)
+  const visibles = deLaCalle.filter((m) =>
+    (!solo || FILTROS[solo](m))
     && (!buscado || m.lote.toLowerCase().startsWith(buscado) || m.titular.toLowerCase().includes(buscado)))
 
   return (
     <>
       <div className="fijo" ref={fijo}>
-      <div className="fila">
+      <div className="arriba">
         {habilitado && ultimoCerrado
           ? (
-              <label className="rotulo">Período:<select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
+              <label className="rotulo"><span>Período:</span><select value={mes} onChange={(e) => setElegidoParaVer(e.target.value === habilitado ? null : e.target.value)}>
                 <option value={habilitado}>{nombreMes(habilitado)}</option>
                 <option value={ultimoCerrado}>{nombreMes(ultimoCerrado)} (sólo ver)</option>
               </select></label>
             )
-          : <span className="periodo">Período: <strong>{nombreMes(mes)}</strong></span>}
+          : <span className="periodo"><span>Período:</span> <strong>{nombreMes(mes)}</strong></span>}
         <strong className="progreso" data-final={`${medidores.length} de ${medidores.length}`}>{hechos} de {medidores.length}</strong>
+        <label className="rotulo"><span>Buscar:</span><input type="search" placeholder="Lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
+        <div className="iconos">
+          {ICONOS.map(([id, nombre, Icono]) => (
+            <button key={id} title={nombre} aria-label={nombre} aria-pressed={solo === id} disabled={solo !== id && !deLaCalle.some(FILTROS[id])} onClick={() => setSolo(solo === id ? null : id)}><Icono size={18} /></button>
+          ))}
+        </div>
       </div>
-
-      <input type="search" placeholder="Buscar por lote o titular" aria-label="Buscar por lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
       <div className="grupos">
         {calles.length > 1 && (
           <div className="filtros" role="group" aria-label="Calle">
@@ -237,7 +267,7 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
         <div className="filtros" role="group" aria-label="Mostrar">
           <span>Mostrar:</span>
           {MOSTRAR.map(([id, nombre, Icono]) => (
-            <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre}</button>
+            <button key={id} aria-pressed={solo === id} onClick={() => setSolo(solo === id ? null : id)}><Icono size={16} className={id} /> {nombre} ({deLaCalle.filter(FILTROS[id]).length})</button>
           ))}
         </div>
       </div>
@@ -276,18 +306,18 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
       )}
       {aDescartar && <ConfirmarDescarte lecturas={aDescartar} onDescartar={descartarElegidas} onCancelar={() => setADescartar(null)} />}
 
-      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Lectura</span></div>}
+      {visibles.length > 0 && <div className="titulos" aria-hidden="true"><span>Lote</span><span>Titular</span><span>Calle</span><span>Foto</span><span>Estado</span><span>Lectura</span></div>}
       <ul className="lista">
         {visibles.map((m) => (
-          <li key={m.lote}>
+          <li key={m.lote} className={`${cargado(m) ? 'cargado' : ''} ${atender(m) ? 'atender' : ''}`}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
               <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
               <span className="calle">{nombreCalle(m.calle)}</span>
-              <span className={`valor ${m.pendiente ? 'espera' : ''}`}>
+              <span className="con-foto"><ConFoto medidor={m} /></span>
+              <span className="estado"><Estado medidor={m} /></span>
+              <span className={`valor en-pc ${m.pendiente ? 'espera' : ''}`}>
                 {m.pendiente ? conMiles(m.pendiente.valor) : m.borrando ? '—' : <Valor medidor={m} />}
-                {m.pendiente && <small>sin enviar</small>}
-                {m.borrando && <small>borrada, sin enviar</small>}
               </span>
             </button>
           </li>
