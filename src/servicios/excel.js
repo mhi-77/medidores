@@ -1,5 +1,5 @@
 import { diaMesCompleto, fechaParaExcel } from './fechas.js'
-import { esMenor, estaCorregida, estaRevisada, valorFinal } from './valores.js'
+import { consumoDe, esMenor, estaCorregida, estaRevisada, valorFinal } from './valores.js'
 
 // Las librerías de Excel se cargan sólo al usarlas: los que toman lecturas no las bajan.
 export async function leerFilas(archivo) {
@@ -19,18 +19,30 @@ const observacion = (m) => [
   estaRevisada(m) && (m.lectura.revisadaEn ? `Revisada por ${m.lectura.revisadaPor} el ${diaMesCompleto(m.lectura.revisadaEn)}` : 'Revisada'),
 ].filter(Boolean).join('. ')
 
+const COLUMNAS = [
+  ['N° LOTE', 10, (m) => numeroOTexto(m.lote)],
+  ['Medidor a Calle', 16, (m) => numeroOTexto(m.calle)],
+  ['N° SOCIO', 10, (m) => numeroOTexto(m.socio)],
+  ['TITULAR', 34, (m) => m.titular || null],
+  ['ANTERIOR', 12, (m) => m.anterior],
+  ['LECTURA', 12, valorFinal],
+  ['CONSUMO', 12, consumoDe],
+  ['FECHA', 12, (m) => (m.lectura ? { value: fechaParaExcel(m.lectura.tomadaEn), type: Date, format: 'dd/mm/yyyy' } : null)],
+  ['TOMADA POR', 16, (m) => m.lectura?.por || null],
+  ['OBSERVACIONES', 40, (m) => observacion(m) || null],
+]
+
+export const filasDeExcel = (medidores) => [
+  COLUMNAS.map(([titulo]) => ({ value: titulo, fontWeight: 'bold' })),
+  ...medidores.map((m) => COLUMNAS.map(([, , dato]) => dato(m))),
+]
+
+// Es para control: va en el orden de la planilla. Para facturar se usa "Copiar lecturas".
 export async function exportarLecturas(mes, medidores) {
   const { default: escribir } = await import('write-excel-file/browser')
-  const titulos = ['N° LOTE', 'HILERA', 'Fte a Calle', 'Medidor a Calle', 'N° SOCIO', 'TITULAR', 'LECTURA', 'FECHA', 'OBSERVACIONES']
-  const filas = medidores.map((m) => [
-    numeroOTexto(m.lote), m.hilera || null, numeroOTexto(m.frenteCalle), numeroOTexto(m.calle), numeroOTexto(m.socio), m.titular || null,
-    valorFinal(m),
-    m.lectura ? { value: fechaParaExcel(m.lectura.tomadaEn), type: Date, format: 'dd/mm/yyyy' } : null,
-    observacion(m) || null,
-  ])
   await escribir(
-    [titulos.map((value) => ({ value, fontWeight: 'bold' })), ...filas],
-    { sheet: `Lecturas ${mes}`, columns: [10, 8, 12, 16, 10, 34, 12, 12, 40].map((width) => ({ width })), stickyRowsCount: 1 },
+    filasDeExcel(medidores),
+    { sheet: `Lecturas ${mes}`, columns: COLUMNAS.map(([, width]) => ({ width })), stickyRowsCount: 1 },
   ).toFile(`lecturas-${mes}.xlsx`)
 }
 

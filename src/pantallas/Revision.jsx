@@ -4,7 +4,8 @@ import { api, mensajeDe } from '../servicios/api'
 import { columnaParaPegar, exportarLecturas } from '../servicios/excel'
 import { diaMesCompleto, fechaHora, nombreMes, proximoPeriodo } from '../servicios/fechas'
 import { columnaDe } from '../servicios/padron'
-import { Camera, Copy, FileSpreadsheet, Pencil, Plus, RefreshCw } from 'lucide-react'
+import { ordenar, siguienteOrden } from '../servicios/orden'
+import { Camera, ChevronDown, ChevronsUpDown, ChevronUp, Copy, FileSpreadsheet, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { claseConsumo, conMiles, conSigno, consumoDe, estaRevisada, paraRevisar, valorFinal } from '../servicios/valores'
 import Confirmar from '../components/Confirmar'
 import Valor from '../components/Valor'
@@ -30,6 +31,18 @@ const FILTROS = {
   observacion: ['Con observación', (m) => m.lectura?.observacion],
 }
 
+const COLUMNAS = [['lote', 'Lote'], ['titular', 'Titular'], ['anterior', 'Anterior', 'der'], ['lectura', 'Lectura', 'der'], ['consumo', 'Consumo', 'der'], ['tomada', 'Tomada'], ['foto', 'Foto'], ['observacion', 'Observación']]
+
+function Titulo({ columna, clase, orden, onOrden, children }) {
+  const elegida = orden?.columna === columna
+  const Flecha = !elegida ? ChevronsUpDown : orden.alReves ? ChevronDown : ChevronUp
+  return (
+    <th className={clase} aria-sort={!elegida ? undefined : orden.alReves ? 'descending' : 'ascending'}>
+      <button className={`ordenar ${elegida ? 'elegida' : ''}`} title={`Ordenar por ${children.toLowerCase()}`} onClick={() => onOrden(siguienteOrden(orden, columna))}>{children}<Flecha size={13} /></button>
+    </th>
+  )
+}
+
 export default function Revision({ usuario, periodos, onPeriodos }) {
   const { habilitado, cerrados } = periodos
   const [elegidoParaVer, setElegidoParaVer] = useState(null)
@@ -38,6 +51,7 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
   const [planilla, setPlanilla] = useState(null)
   const [filtro, setFiltro] = useState(null) // uno de FILTROS o null: todos
   const [busqueda, setBusqueda] = useState('')
+  const [orden, setOrden] = useState(null) // { columna, alReves } o null: como la planilla
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState('')
@@ -160,9 +174,9 @@ export default function Revision({ usuario, periodos, onPeriodos }) {
           )}
           <div className="tabla">
             <table className="fija t-revision">
-              <thead><tr><th>Lote</th><th>Titular</th><th className="der">Anterior</th><th className="der">Lectura</th><th className="der">Consumo</th><th>Tomada</th><th>Foto</th><th>Observación</th><th /></tr></thead>
+              <thead><tr>{COLUMNAS.map(([id, nombre, clase]) => <Titulo key={id} columna={id} clase={clase} orden={orden} onOrden={setOrden}>{nombre}</Titulo>)}<th /></tr></thead>
               <tbody>
-                {visibles.map((m) => (
+                {ordenar(visibles, orden).map((m) => (
                   <tr key={m.lote} className={paraRevisar(m) ? 'revisar' : ''}>
                     <td>{m.lote}</td>
                     <td>{m.titular}</td>
