@@ -30,6 +30,7 @@ export default function ResumenImportacion({ nuevo, cambios }) {
   const porQueSale = (m) => (
     <>
       {m.baja ? 'Ya no está en la nueva tabla' : m.previo.recorridaManual ? `Agregado a ${nombreCalle(m.previo.calle)} en la recorrida anterior` : 'Sin medidor en la nueva tabla'}
+      {m.baja && m.previo.lectura && <span className="espera"> · <TriangleAlert size={14} /> ya tiene lectura: sigue a la vista</span>}
       {dudoso(m) && <span className="espera"> · {aviso}</span>}
     </>
   )

@@ -22,6 +22,9 @@ function ConFoto({ medidor }) {
   return null
 }
 
+// No vino en la última tabla importada, pero sigue en la lista porque tiene lectura.
+const dondeEsta = (m) => (m.enPadron ? nombreCalle(m.calle) : 'Ya no está en el padrón')
+
 const cargado = (m) => Boolean(m.lectura || m.pendiente)
 const conAlerta = (m) => !m.pendiente && paraRevisar(m)
 
@@ -312,8 +315,8 @@ export default function Recorrida({ usuario, periodos, onPeriodos, onSinSesion }
           <li key={m.lote} className={`${cargado(m) ? 'cargado' : ''} ${atender(m) ? 'atender' : ''}`}>
             <button onClick={() => abrir(m.lote)}>
               <span className="lote">{m.lote}</span>
-              <span className="titular">{m.titular}<small className="en-celular">{nombreCalle(m.calle)}</small></span>
-              <span className="calle">{nombreCalle(m.calle)}</span>
+              <span className="titular">{m.titular}<small className={`en-celular ${m.enPadron ? '' : 'ya-no-esta'}`}>{dondeEsta(m)}</small></span>
+              <span className={`calle ${m.enPadron ? '' : 'ya-no-esta'}`}>{dondeEsta(m)}</span>
               <span className="con-foto"><ConFoto medidor={m} /></span>
               <span className="estado"><Estado medidor={m} /></span>
               <span className={`valor en-pc ${m.pendiente ? 'espera' : ''}`}>
