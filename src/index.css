@@ -285,6 +285,23 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .filtros-padron .filtros { flex: none; align-items: center; font-size: var(--filtros); }
 .filtros-padron .filtros button { font-size: inherit; white-space: nowrap; }
 
+/* Revisión: en PC, dos renglones: período y exportar; buscador y filtros. */
+.cabeza-revision { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.cabeza-revision :is(button, input, select) { min-height: 40px; padding-block: 4px; }
+.cabeza-revision .rotulo { flex: 0 1 330px; }
+.cabeza-revision .rotulo > span { flex: none; width: 3.9em; }
+.cabeza-revision .progreso::before { content: none; }
+.actualizar { width: 40px; padding: 0; }
+.exportar { display: flex; gap: 8px; margin-left: auto; }
+.cabeza-revision .filtros { flex: 1; justify-content: flex-end; }
+
+/* La flecha no ocupa ancho: va en la separación entre columnas, así no se corre el título. */
+.ordenar { position: relative; min-height: 36px; padding: 0; border: 0; border-radius: 4px; background: none; font-size: inherit; font-weight: inherit; }
+.ordenar svg { position: absolute; left: 100%; top: 12px; margin-left: 1px; color: #9aa19e; }
+.der .ordenar svg { left: auto; right: 100%; margin: 0 1px 0 0; }
+.ordenar.elegida, .ordenar.elegida svg { color: var(--verde-oscuro); }
+.t-revision th { padding-block: 0; }
+
 .mitades { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 2rem; align-items: start; }
 .mitades.juntas { column-gap: 0.75rem; }
 .mitades h2 { margin-top: 0.25rem; }
@@ -330,6 +347,14 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .t-padron .tilde .tenue { font-size: 0.78rem; line-height: 1.1; }
   .t-padron .tilde input { margin: 0; }
   /* El buscador arriba y los dos grupos en un renglón. */
+  .cabeza-revision { gap: 10px; }
+  .cabeza-revision > .rotulo { flex: 1 1 0; }
+  .cabeza-revision > .buscar { flex-basis: calc(100% - 50px); order: 1; }
+  .actualizar { order: 2; }
+  .exportar { flex: 1 0 100%; order: 4; }
+  .exportar button { flex: 1 0 auto; padding-inline: 6px; font-size: 0.9rem; }
+  .cabeza-revision .filtros { display: grid; grid-template-columns: 1fr 1fr; flex: 1 0 100%; order: 3; }
+  .cabeza-revision .filtros button { padding-inline: 4px; font-size: clamp(0.76rem, 3.9vw, 0.9rem); }
   .filtros-padron { flex-wrap: wrap; gap: 10px 8px; }
   .filtros-padron .rotulo { flex: 1 0 100%; }
   .filtros-padron .filtros { flex: 1 0 auto; flex-wrap: nowrap; gap: 4px; font-size: clamp(0.76rem, 3.82vw, 0.95rem); }
