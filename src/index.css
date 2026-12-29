@@ -142,7 +142,9 @@ output.total { margin-right: -14px; padding-right: 24px; color: var(--verde-oscu
 .atencion svg { flex: none; }
 output.tenue { color: var(--tenue); }
 .foto { display: flex; gap: 12px; align-items: center; }
-.foto .boton { flex: 1; font-size: 1rem; }
+.elegir { flex: 1; display: grid; grid-template-columns: minmax(max-content, 1fr) 3fr; gap: 8px; } /* Adjuntar cede hasta donde entra su texto */
+.elegir.apilados { grid-template-columns: 1fr; }
+.elegir .boton { font-size: 1rem; padding-inline: 10px; }
 .foto svg { vertical-align: -4px; }
 .miniatura { flex: none; width: 120px; height: 90px; padding: 0; border: 0; overflow: hidden; }
 .lectura .miniatura img { height: 100%; object-fit: cover; }
@@ -154,14 +156,14 @@ table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); }
 .der { text-align: right; font-variant-numeric: tabular-nums; }
 .revisar { background: #fffbeb; }
-.usuarios { list-style: none; padding: 0; }
+.usuarios { list-style: none; padding: 0; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .usuarios button { min-height: 36px; padding: 4px 10px; font-size: 0.9rem; }
 .usuarios input { min-height: 36px; padding-block: 4px; }
 .usuarios form { flex-flow: row nowrap; }
 .usuarios .fila > .principal { flex: none; }
 .quitar:enabled svg { color: #b71c1c; }
 .devolver:enabled svg { color: var(--verde-oscuro); }
-.usuarios li { padding: 10px 0; border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.usuarios li { padding: 12px 14px; border: 1px solid #cfd6d3; border-radius: 12px; background: #f7f9f8; display: flex; flex-direction: column; gap: 8px; }
 .pegar { font: inherit; width: 100%; padding: 14px; border: 2px dashed var(--verde); border-radius: 8px; resize: none; text-align: center; }
 .boton-archivo { position: relative; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
 .boton-archivo input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
@@ -308,6 +310,11 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .botones { justify-content: flex-start; }
   .caja .botones button { flex: 1 0 auto; }
   .caja .botones button:last-child { flex-basis: 100%; }
+  .usuarios li { padding: 10px; }
+  /* los dos botones en un renglón */
+  .usuarios div.fila { flex-wrap: nowrap; gap: 6px; }
+  .usuarios div.fila button { flex: 1 0 auto; font-size: 0.8rem; padding-inline: 6px; white-space: nowrap; }
+  .usuarios div.fila svg { width: 16px; height: 16px; }
   .menor { margin-top: 40px; } /* arriba, para que el teclado no lo tape */
   .t-padron th:nth-child(1) { width: 42px; }
   .t-padron th:nth-child(3) { width: 70px; }
