@@ -37,7 +37,10 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .tilde input { accent-color: var(--verde-oscuro); width: 20px; height: 20px; min-height: 0; margin-right: 6px; }
 .manual input { accent-color: #1a6fd4; } /* agregado a la recorrida por la administración */
 
-.candado { color: #767676; vertical-align: -2px; }
+/* Un botón para que el globo salga también al tocarlo en el celular. */
+.candado { position: relative; display: inline-flex; min-height: 0; padding: 4px 2px; border: 0; background: none; color: #767676; cursor: help; }
+.globo { display: none; position: absolute; right: 0; bottom: 100%; z-index: 2; padding: 5px 9px; border-radius: 7px; background: #333; color: #fff; font-size: 0.8rem; line-height: 1.3; white-space: nowrap; }
+.candado:is(:hover, :focus) .globo { display: block; }
 .tilde input:disabled { cursor: default; }
 
 .tenue { color: var(--tenue); font-size: 0.9rem; }
@@ -280,6 +283,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .t-padron th:nth-child(5) { width: 18%; } /* En la recorrida */
 .t-padron :is(th, td):nth-child(4) { padding-left: 4%; }
 
+.t-padron th { vertical-align: bottom; line-height: 1.2; }
 .t-padron td { padding-block: 2px; }
 .t-padron .tilde { min-height: 32px; }
 .t-padron .afuera td, .t-padron .afuera :is(small, .tenue) { color: #767676; } /* no están en la recorrida */
@@ -287,6 +291,21 @@ button svg, a svg { vertical-align: -3px; flex: none; }
 .filtros-padron input { min-height: 40px; padding-block: 4px; }
 .filtros-padron .filtros { flex: none; align-items: center; font-size: var(--filtros); }
 .filtros-padron .filtros button { font-size: inherit; white-space: nowrap; }
+
+/* Cuántos lotes hay y qué cambió: los recuadros blancos se tocan. */
+.cuenta-padron { display: flex; justify-content: space-between; gap: 10px 24px; }
+.de-periodo small { display: block; }
+.fichas { display: flex; gap: 8px; }
+.ficha { display: block; min-width: 112px; min-height: 0; padding: 6px 12px; border: 1px solid #cfd6d3; border-radius: 10px; background: #f7f9f8; font-size: 0.84rem; line-height: 1.45; text-align: left; }
+button.ficha { border-color: #a3aaa7; background: #fff; }
+.ficha[aria-pressed='true'] { background: #e6f5f0; border-color: var(--verde); }
+.ficha p { white-space: nowrap; }
+.ficha strong { font-size: 1.35rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.ficha small { display: block; color: var(--tenue); }
+.ficha span:not(.cambio) { color: var(--tenue); white-space: nowrap; }
+.ficha .ver { color: var(--verde-oscuro); text-decoration: underline; }
+.cambio { color: var(--verde-oscuro); font-weight: 600; }
+.calles { display: flex; gap: 22px; }
 
 /* Revisión: en PC, dos renglones: período y exportar; buscador y filtros. */
 .cabeza-revision { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
@@ -350,7 +369,7 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .t-padron .tilde .tenue { font-size: 0.78rem; line-height: 1.1; }
   .t-padron .tilde input { margin: 0; }
   .t-padron .tilde:has(.candado) { display: grid; grid-template-columns: 20px 14px; margin-left: 18px; column-gap: 4px; } /* el candado al costado, sin correr el tilde */
-  .t-padron .tilde:has(.candado) .tenue { grid-column: 1 / -1; }
+  .t-padron .tilde:has(.candado) .tenue { grid-column: 1 / -1; margin-left: -18px; white-space: nowrap; }
   /* El buscador arriba y los dos grupos en un renglón. */
   .cabeza-revision { gap: 10px; }
   .cabeza-revision > .rotulo { flex: 1 1 0; }
@@ -360,12 +379,21 @@ button svg, a svg { vertical-align: -3px; flex: none; }
   .exportar button { flex: 1 0 auto; padding-inline: 6px; font-size: 0.9rem; }
   .cabeza-revision .filtros { display: grid; grid-template-columns: 1fr 1fr; flex: 1 0 100%; order: 3; }
   .cabeza-revision .filtros button { padding-inline: 4px; font-size: clamp(0.76rem, 3.9vw, 0.9rem); }
+  .cuenta-padron { flex-direction: column; }
+  .de-periodo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+  .de-periodo .periodo { flex: none; }
+  .fichas { flex-wrap: wrap; }
+  .ficha { flex: 1; min-width: 0; padding-inline: clamp(7px, 2.5vw, 10px); font-size: clamp(0.68rem, 3.3vw, 0.84rem); }
+  .calles { flex: 1 0 100%; order: 1; justify-content: space-between; gap: 6px; }
+  .calles > div { display: flex; align-items: baseline; gap: 6px; }
+  .calles strong { font-size: 1.05rem; }
   .filtros-padron { flex-wrap: wrap; gap: 10px 8px; }
   .filtros-padron .rotulo { flex: 1 0 100%; }
   .filtros-padron .filtros { flex: 1 0 auto; flex-wrap: nowrap; gap: 4px; font-size: clamp(0.76rem, 3.82vw, 0.95rem); }
   .filtros-padron .filtros button { flex: 1; min-width: 34px; padding-inline: 6px; }
 }
 @media (min-width: 701px) {
+  .solapas button { font-size: 1rem; }
   /* Reserva el ancho que va a tener con todo cargado, así el desplegable no se achica. En celular, no: hace falta el lugar. */
   .progreso::before { content: attr(data-final); display: block; height: 0; visibility: hidden; }
   :is(.lista, .t-padron) .en-celular { display: none; }
