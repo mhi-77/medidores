@@ -106,8 +106,10 @@ test('padrón: importa, rechaza repetidos y conserva lo que sale', async () => {
   assert.deepEqual(datos.medidores.map((m) => [m.lote, m.anterior, m.anteriorMes]), [['1', 100, '2026-10'], ['129 A', null, null], ['129 B', null, null]])
   await importar(medidores.slice(0, 2))
   assert.equal(await deLote('129 B'), undefined)
-  // Si la planilla viene sin el estado, se conserva el que había.
+  // Si la planilla viene sin el estado, no queda el de una importación anterior.
   await importar(medidores.map((m) => ({ ...m, anterior: null })))
+  assert.equal((await deLote('1')).anterior, null)
+  await importar(medidores)
   assert.equal((await deLote('1')).anterior, 100)
 })
 
@@ -160,6 +162,16 @@ test('lectura con foto, corrección y reemplazo de la foto', async () => {
   await pedir('ana', 'PUT', ruta, { valor: 55, fotoId: otra })
   assert.equal((await env.FOTOS.list()).objects.length, 1, 'borra la foto reemplazada')
   assert.equal((await pedir('ana', 'PUT', `/api/fotos/${MES}/1/${foto}`, new Uint8Array(3), 'text/html')).estado, 415)
+})
+
+test('con lectura no se puede quitar de la recorrida; al borrarla, sí', async () => {
+  const cambiar = (enRecorrida) => pedir('admin', 'PATCH', '/api/padron/201', { enRecorrida })
+  await pedir('ana', 'PUT', `/api/lecturas/${MES}/201`, { valor: 5, sinFoto: 'x' })
+  assert.equal((await cambiar(false)).estado, 409)
+  assert.equal((await deLote('201')).enRecorrida, true)
+  await pedir('ana', 'DELETE', `/api/lecturas/${MES}/201`)
+  assert.equal((await cambiar(false)).estado, 200)
+  assert.equal((await cambiar(true)).estado, 200)
 })
 
 test('una lectura atrasada de otra persona no pisa a la más nueva', async () => {
@@ -380,6 +392,37 @@ test('el resumen cuenta lecturas y fotos, y registra quién las descargó', asyn
   assert.equal((await resumen()).total, total)
   assert.equal((await resumen()).cierre.por, 'Admin')
   await env.DB.prepare('UPDATE medidores SET activo = 1').run()
+})
+
+test('al cerrar se guarda el padrón, para comparar con el del período siguiente', async () => {
+  await env.DB.batch(['cierres', 'estados', 'lecturas', 'padrones', 'importaciones'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+  await habilitar(MES)
+  const importar = (mes, titular, calle = '1') => pedir('admin', 'PUT', '/api/padron', { mes, medidores: [{ lote: '1', titular, medidorCalle: calle }] })
+  const comparar = async (mes) => (await pedir('admin', 'GET', `/api/padron/${mes}/anterior`)).datos
+  assert.deepEqual(await comparar(MES), { previo: null, importado: null })
+  await importar(MES, 'Uno')
+  assert.equal((await comparar(MES)).importado.por, 'Admin')
+  await pedir('admin', 'PUT', '/api/cierres/2027-05', {})
+  await pedir('admin', 'PUT', `/api/cierres/${MES}`, {})
+  const guardado = { mes: MES, total: 1, lotes: [{ lote: '1', titular: 'Uno', calle: '1', enRecorrida: true }] }
+  assert.deepEqual(await comparar('2026-12'), { previo: guardado, importado: null })
+
+  // Reabrir y corregir el padrón antes de importar el siguiente: vale el corregido.
+  await pedir('admin', 'DELETE', `/api/cierres/${MES}`)
+  await importar(MES, 'Dos')
+  await pedir('admin', 'PUT', `/api/cierres/${MES}`, {})
+  assert.equal((await comparar('2026-12')).previo.lotes[0].titular, 'Dos')
+
+  // Reabrir con el siguiente ya importado: no lo pisa.
+  await importar('2026-12', 'Tres', '0')
+  await pedir('admin', 'DELETE', `/api/cierres/${MES}`)
+  await pedir('admin', 'PUT', `/api/cierres/${MES}`, {})
+  assert.equal((await comparar('2026-12')).previo.lotes[0].titular, 'Dos')
+  assert.equal((await pedir('ana', 'GET', `/api/padron/${MES}/anterior`)).estado, 403)
+
+  // Cerrado antes de que se guardara el padrón.
+  await env.DB.prepare('DELETE FROM padrones').run()
+  assert.deepEqual((await comparar('2026-12')).previo, { mes: MES, total: 0, lotes: null })
 })
 
 test('quitar el acceso corta la sesión abierta', async () => {

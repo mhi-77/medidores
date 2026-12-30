@@ -87,7 +87,9 @@ export function interpretarPadron(filas, mes) {
     if (MESES.slice(1).some(tieneDatos)) throw new Error('La columna "DIC" está vacía y hay otros meses con datos. Completá DIC, de donde sale la lectura anterior.')
     previa = 'ANTES'
     if (!estados.has(previa)) throw new Error('Falta la columna "ANTES": con DIC vacía, de ahí sale la lectura anterior.')
+    if (!tieneDatos(previa)) throw new Error('Las columnas "DIC" y "ANTES" están vacías. Tiene que estar completa la que trae la lectura anterior.')
   }
+  if (!tieneDatos(previa)) throw new Error(`La columna "${previa}" está vacía. Completala: de ahí sale la lectura anterior.`)
 
   const errores = []
   const vistos = new Set()

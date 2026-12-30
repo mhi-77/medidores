@@ -8,7 +8,7 @@ App web para tomar las lecturas de los medidores de luz del club. Se carga el n�
 
 El **período** que se carga lo habilita la administración y no depende de la fecha: en diciembre se pueden estar tomando los estados de noviembre. El primero se elige una vez; al cerrar uno no queda ninguno habilitado, y el siguiente se habilita al importar el padrón (o, en casos excepcionales, sin importar). Un período cerrado no se corrige, tampoco desde la administración: hay que reabrir el último. Todo eso se hace desde "Período".
 
-La **recorrida** la define la columna "Medidor a calle" de esa tabla: 1 (norte), 2 (centro) o 3 (sur) es la calle donde está el medidor, y 0 es que el lote no tiene. La administración puede agregar o quitar un lote desde "Padrón" (si la tabla lo trae con 0, elige la calle); esos cambios valen hasta la próxima importación, que vuelve a tomar todo de la tabla.
+La **recorrida** la define la columna "Medidor a calle" de esa tabla: 1 (norte), 2 (centro) o 3 (sur) es la calle donde está el medidor, y 0 es que el lote no tiene. La administración puede agregar o quitar un lote desde "Padrón" (si la tabla lo trae con 0, elige la calle); esos cambios valen hasta la próxima importación, que vuelve a tomar todo de la tabla. Un lote con lectura en el período no se puede quitar. Al cerrar un período se guarda el padrón como estaba, para mostrar en "Padrón" qué cambió en el siguiente.
 
 Se conservan 13 períodos, el habilitado y los 12 anteriores. De las fotos, sólo las del habilitado y las del anterior. Lo que queda afuera se elimina al habilitar un período; antes se muestra qué es y se pueden descargar las fotos en un zip, que también está en "Período" con el registro de quién las descargó y cuándo. En la app y en la base se llama `mes` (AAAA-MM).
 

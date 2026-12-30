@@ -14,7 +14,7 @@ export async function marcarRevisada(env, usuario, [mes, lote], revisada) {
 
 // Reemplaza el padrón, con el estado de cada medidor antes de la recorrida de `mes`. Los lotes que ya no vienen se desactivan, no se borran,
 // para no perder sus lecturas. Si `mes` todavía no estaba habilitado, queda habilitado.
-export async function importarPadron(request, env, ctx) {
+export async function importarPadron(request, env, ctx, usuario) {
   const { mes, medidores } = await leerJson(request)
   const mesPrevio = restarMeses(validarMes(mes), 1)
   const periodos = await leerPeriodos(env)
@@ -61,16 +61,52 @@ export async function importarPadron(request, env, ctx) {
        SELECT value ->> 'lote', ?2, value ->> 'anterior' FROM json_each(?1) WHERE value ->> 'anterior' IS NOT NULL
        ON CONFLICT (lote, mes) DO UPDATE SET valor = excluded.valor`,
     ).bind(datos, mesPrevio),
+    // Con la celda vacía no queda el valor que haya dejado una importación equivocada.
+    env.DB.prepare(
+      `DELETE FROM estados WHERE mes = ?2 AND lote IN (SELECT value ->> 'lote' FROM json_each(?1) WHERE value ->> 'anterior' IS NULL)`,
+    ).bind(datos, mesPrevio),
+    env.DB.prepare(
+      `INSERT INTO importaciones (mes, usuario_id, importado_en) VALUES (?, ?, ?)
+       ON CONFLICT (mes) DO UPDATE SET usuario_id = excluded.usuario_id, importado_en = excluded.importado_en`,
+    ).bind(mes, usuario.id, Date.now()),
     ...(periodos.habilitado ? [] : habilitar(env, mes)),
   ])
   if (!periodos.habilitado) ctx.waitUntil(borrarFotosViejas(env, mes))
   return json({ ok: true, cantidad: filas.length, periodos: await leerPeriodos(env) })
 }
 
+// Con qué comparar el padrón de `mes`: el del último período cerrado antes. De los cerrados
+// cuando todavía no se guardaba el padrón queda sólo cuántos medidores había para leer.
+export async function padronAnterior(env, [mes]) {
+  validarMes(mes)
+  const [cierre, lotes, importacion] = await env.DB.batch([
+    env.DB.prepare('SELECT mes, total FROM cierres WHERE mes < ? ORDER BY mes DESC LIMIT 1').bind(mes),
+    env.DB.prepare('SELECT lote, titular, calle, en_recorrida FROM padrones WHERE mes = (SELECT MAX(mes) FROM cierres WHERE mes < ?) ORDER BY orden').bind(mes),
+    env.DB.prepare('SELECT i.importado_en, u.nombre FROM importaciones i JOIN usuarios u ON u.id = i.usuario_id WHERE i.mes = ?').bind(mes),
+  ])
+  const [previo] = cierre.results
+  const [ultima] = importacion.results
+  return json({
+    previo: previo ? {
+      mes: previo.mes,
+      total: previo.total,
+      lotes: lotes.results.length ? lotes.results.map((f) => ({ lote: f.lote, titular: f.titular, calle: f.calle, enRecorrida: f.en_recorrida === 1 })) : null,
+    } : null,
+    importado: ultima ? { en: ultima.importado_en, por: ultima.nombre } : null,
+  })
+}
+
 export async function cambiarRecorrida(request, env, [lote]) {
   const { enRecorrida, calle } = await leerJson(request)
   const medidor = await env.DB.prepare('SELECT medidor_calle FROM medidores WHERE lote = ? AND activo = 1').bind(lote).first()
   if (!medidor) throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  // Con lectura seguiría en la recorrida igual, y saldría sin aviso si después se borra la lectura.
+  if (!enRecorrida) {
+    const mes = proximoPeriodo(await leerPeriodos(env))
+    if (await env.DB.prepare('SELECT 1 FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()) {
+      throw new ErrorHttp(409, `El lote ${lote} ya tiene lectura y no se puede quitar de la recorrida.`)
+    }
+  }
   // Si la planilla dice que no tiene medidor, para agregarlo hay que decir en qué calle está.
   const faltaCalle = Boolean(enRecorrida) && medidor.medidor_calle === '0'
   if (faltaCalle && !['1', '2', '3'].includes(calle)) throw new ErrorHttp(400, 'Falta la calle del medidor.')

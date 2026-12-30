@@ -36,7 +36,7 @@ export const claveFoto = (mes, lote, id) => `lecturas/${mes}/${lote}/${id}`
 export const habilitar = (env, mes) => [
   env.DB.prepare('INSERT INTO periodo (id, mes) VALUES (1, ?) ON CONFLICT (id) DO NOTHING').bind(mes),
   env.DB.prepare('UPDATE lecturas SET foto = ? WHERE foto IS NOT NULL AND mes < ?').bind(FOTO_ELIMINADA, primeroConFotos(mes)),
-  ...['lecturas', 'estados', 'cierres', 'descargas'].map((tabla) =>
+  ...['lecturas', 'estados', 'cierres', 'descargas', 'padrones', 'importaciones'].map((tabla) =>
     env.DB.prepare(`DELETE FROM ${tabla} WHERE mes < ?`).bind(primeroGuardado(mes))),
 ]
 
@@ -142,11 +142,27 @@ export async function registrarDescarga(request, env, usuario, [mes]) {
   return json({ ok: true })
 }
 
+// Guarda el padrón del período que se cierra. Si se había reabierto después de importar el del
+// siguiente, el que está ahora es ése, y queda el que se guardó la primera vez.
+const guardarPadron = (env, mes) => {
+  const corresponde = `EXISTS (SELECT 1 FROM periodo WHERE mes = ?1) AND NOT EXISTS (
+    SELECT 1 FROM importaciones WHERE mes > ?1 AND importado_en > COALESCE((SELECT importado_en FROM importaciones WHERE mes = ?1), 0))`
+  return [
+    env.DB.prepare(`DELETE FROM padrones WHERE mes = ?1 AND ${corresponde}`).bind(mes),
+    env.DB.prepare(
+      `INSERT INTO padrones (mes, lote, orden, titular, calle, en_recorrida)
+       SELECT ?1, lote, orden, titular, COALESCE(calle_manual, medidor_calle), COALESCE(recorrida_manual, en_recorrida)
+       FROM medidores WHERE activo = 1 AND ${corresponde}`,
+    ).bind(mes),
+  ]
+}
+
 export async function cerrarPeriodo(env, usuario, [mes]) {
   validarMes(mes)
   const [cierre] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO cierres (mes, usuario_id, cerrado_en, total) SELECT mes, ?, ?, ${totalDe('periodo.mes')} FROM periodo WHERE mes = ?`)
       .bind(usuario.id, Date.now(), mes),
+    ...guardarPadron(env, mes),
     env.DB.prepare('DELETE FROM periodo WHERE mes = ?').bind(mes),
   ])
   if (!cierre.meta.changes) throw new ErrorHttp(409, 'Ese período no es el habilitado. Recargá la página.')
