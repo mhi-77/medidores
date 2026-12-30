@@ -2,13 +2,18 @@ import { useMemo, useState } from 'react'
 import { leerFilas } from '../servicios/excel'
 import { nombreMes, restarMeses } from '../servicios/fechas'
 import { columnaDe, compararPadron, interpretarPadron, separarCeldas } from '../servicios/padron'
+import Confirmar from './Confirmar'
 import ResumenImportacion from './ResumenImportacion'
+
+const lista = new Intl.ListFormat('es')
+const nombrar = (lotes) => lista.format(lotes.length > 12 ? [...lotes.slice(0, 10), `${lotes.length - 10} más`] : lotes)
 
 // Pegar la tabla del Excel de cobros y ver qué cambia antes de importar. `actual` es el padrón
 // que ya está en la app; null mientras se carga.
 export default function ImportarPadron({ mes, habilitado, actual, ocupado, onImportar }) {
   const [filas, setFilas] = useState(null)
   const [error, setError] = useState('')
+  const [avisar, setAvisar] = useState(false)
 
   // La tabla se lee en este navegador; al servidor va sólo el padrón y el estado del mes previo.
   const nuevo = useMemo(() => {
@@ -20,6 +25,12 @@ export default function ImportarPadron({ mes, habilitado, actual, ocupado, onImp
     }
   }, [filas, mes])
   const cambios = nuevo && !nuevo.errores.length && actual?.length ? compararPadron(nuevo.medidores, actual, mes) : null
+
+  // En el Excel de cobros las filas son siempre las mismas: si falta un lote, casi seguro se copió
+  // una parte o con un filtro puesto, y "Copiar lecturas" después pegaría corrido.
+  const vienen = new Set(nuevo?.medidores.map((m) => m.lote))
+  const faltan = cambios ? actual.filter((m) => !vienen.has(m.lote)).map((m) => m.lote) : []
+  const importar = () => { setAvisar(false); onImportar(nuevo.medidores) }
 
   function recibir(nuevas) {
     setError('')
@@ -62,10 +73,16 @@ export default function ImportarPadron({ mes, habilitado, actual, ocupado, onImp
         <section className="previa">
           <ResumenImportacion nuevo={nuevo} cambios={cambios} />
           <div className="fila">
-            <button className="principal" onClick={() => onImportar(nuevo.medidores)} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
+            <button className="principal" onClick={() => (faltan.length ? setAvisar(true) : importar())} disabled={ocupado || !nuevo.medidores.length}>{ocupado ? 'Importando…' : habilitado ? 'Confirmar e importar' : `Importar y habilitar ${nombreMes(mes)}`}</button>
             <button onClick={() => setFilas(null)} disabled={ocupado}>Cancelar</button>
           </div>
         </section>
+      )}
+      {avisar && (
+        <Confirmar titulo={faltan.length === 1 ? 'Falta 1 lote en la tabla' : `Faltan ${faltan.length} lotes en la tabla`} aceptar="Importar igual" peligro onAceptar={importar} onCancelar={() => setAvisar(false)}>
+          <p>Se {faltan.length === 1 ? 'va a eliminar del padrón el lote' : 'van a eliminar del padrón los lotes'} <strong>{nombrar(faltan)}</strong>. Sus lecturas no se borran.</p>
+          <p>Si no es lo que querés, cancelá y volvé a copiar la tabla completa, sin filtros.</p>
+        </Confirmar>
       )}
     </div>
   )

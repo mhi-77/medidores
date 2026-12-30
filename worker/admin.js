@@ -61,6 +61,10 @@ export async function importarPadron(request, env, ctx) {
        SELECT value ->> 'lote', ?2, value ->> 'anterior' FROM json_each(?1) WHERE value ->> 'anterior' IS NOT NULL
        ON CONFLICT (lote, mes) DO UPDATE SET valor = excluded.valor`,
     ).bind(datos, mesPrevio),
+    // Con la celda vacía no queda el valor que haya dejado una importación equivocada.
+    env.DB.prepare(
+      `DELETE FROM estados WHERE mes = ?2 AND lote IN (SELECT value ->> 'lote' FROM json_each(?1) WHERE value ->> 'anterior' IS NULL)`,
+    ).bind(datos, mesPrevio),
     ...(periodos.habilitado ? [] : habilitar(env, mes)),
   ])
   if (!periodos.habilitado) ctx.waitUntil(borrarFotosViejas(env, mes))
@@ -71,6 +75,13 @@ export async function cambiarRecorrida(request, env, [lote]) {
   const { enRecorrida, calle } = await leerJson(request)
   const medidor = await env.DB.prepare('SELECT medidor_calle FROM medidores WHERE lote = ? AND activo = 1').bind(lote).first()
   if (!medidor) throw new ErrorHttp(404, 'Ese lote no está en el padrón.')
+  // Con lectura seguiría en la recorrida igual, y saldría sin aviso si después se borra la lectura.
+  if (!enRecorrida) {
+    const mes = proximoPeriodo(await leerPeriodos(env))
+    if (await env.DB.prepare('SELECT 1 FROM lecturas WHERE lote = ? AND mes = ?').bind(lote, mes).first()) {
+      throw new ErrorHttp(409, `El lote ${lote} ya tiene lectura y no se puede quitar de la recorrida.`)
+    }
+  }
   // Si la planilla dice que no tiene medidor, para agregarlo hay que decir en qué calle está.
   const faltaCalle = Boolean(enRecorrida) && medidor.medidor_calle === '0'
   if (faltaCalle && !['1', '2', '3'].includes(calle)) throw new ErrorHttp(400, 'Falta la calle del medidor.')

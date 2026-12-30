@@ -106,8 +106,10 @@ test('padrón: importa, rechaza repetidos y conserva lo que sale', async () => {
   assert.deepEqual(datos.medidores.map((m) => [m.lote, m.anterior, m.anteriorMes]), [['1', 100, '2026-10'], ['129 A', null, null], ['129 B', null, null]])
   await importar(medidores.slice(0, 2))
   assert.equal(await deLote('129 B'), undefined)
-  // Si la planilla viene sin el estado, se conserva el que había.
+  // Si la planilla viene sin el estado, no queda el de una importación anterior.
   await importar(medidores.map((m) => ({ ...m, anterior: null })))
+  assert.equal((await deLote('1')).anterior, null)
+  await importar(medidores)
   assert.equal((await deLote('1')).anterior, 100)
 })
 
@@ -160,6 +162,16 @@ test('lectura con foto, corrección y reemplazo de la foto', async () => {
   await pedir('ana', 'PUT', ruta, { valor: 55, fotoId: otra })
   assert.equal((await env.FOTOS.list()).objects.length, 1, 'borra la foto reemplazada')
   assert.equal((await pedir('ana', 'PUT', `/api/fotos/${MES}/1/${foto}`, new Uint8Array(3), 'text/html')).estado, 415)
+})
+
+test('con lectura no se puede quitar de la recorrida; al borrarla, sí', async () => {
+  const cambiar = (enRecorrida) => pedir('admin', 'PATCH', '/api/padron/201', { enRecorrida })
+  await pedir('ana', 'PUT', `/api/lecturas/${MES}/201`, { valor: 5, sinFoto: 'x' })
+  assert.equal((await cambiar(false)).estado, 409)
+  assert.equal((await deLote('201')).enRecorrida, true)
+  await pedir('ana', 'DELETE', `/api/lecturas/${MES}/201`)
+  assert.equal((await cambiar(false)).estado, 200)
+  assert.equal((await cambiar(true)).estado, 200)
 })
 
 test('una lectura atrasada de otra persona no pisa a la más nueva', async () => {

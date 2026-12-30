@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import ElegirCalle from '../components/ElegirCalle'
 import { api, mensajeDe } from '../servicios/api'
@@ -5,6 +6,9 @@ import { nombreCalle } from '../servicios/calles'
 import { conMiles } from '../servicios/valores'
 
 const calleDe = (m) => (m.calle === '0' ? 'Sin medidor' : nombreCalle(m.calle))
+
+// Con lectura en el período no se puede quitar: seguiría en Recorrida igual.
+const trabado = (m) => m.enRecorrida && Boolean(m.lectura)
 
 // De cada grupo se elige uno o ninguno, y los dos grupos se combinan.
 const conAnterior = (m) => m.anterior !== null && m.anterior !== undefined
@@ -61,7 +65,7 @@ export default function Padron({ mes }) {
       {actual?.length === 0 && <p className="centrado tenue">Todavía no hay un padrón. Importalo desde "Período".</p>}
       {actual?.length > 0 && (
         <>
-          <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Si falta un lote, buscalo y marcá la tilde. Cada importación vuelve a tomar lo que diga la planilla.</p>
+          <p>{actual.filter((m) => m.enRecorrida).length} lotes en la recorrida y {actual.filter((m) => !m.enRecorrida).length} afuera. Si falta un lote, buscalo y marcá la tilde. Cada importación vuelve a tomar lo que diga la planilla.{actual.some(trabado) && <> Los que tienen candado <Lock size={14} className="candado" /> ya tienen lectura y no se pueden quitar.</>}</p>
           <div className="filtros-padron">
             <label className="rotulo"><span>Buscar:</span><input type="search" placeholder="Lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
             {GRUPOS.map(({ id, rotulo, opciones }) => {
@@ -84,7 +88,7 @@ export default function Padron({ mes }) {
                   <tr key={m.lote} className={m.enRecorrida ? undefined : 'afuera'}>
                     <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span><small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
-                    <td><label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label></td>
+                    <td><label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} disabled={trabado(m)} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{trabado(m) && <Lock size={14} className="candado" aria-label="Ya tiene lectura" />}{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label></td>
                   </tr>
                 ))}
               </tbody>
