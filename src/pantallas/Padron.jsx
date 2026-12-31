@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import CuentaPadron from '../components/CuentaPadron'
 import ElegirCalle from '../components/ElegirCalle'
 import { api, mensajeDe } from '../servicios/api'
-import { nombreCalle } from '../servicios/calles'
-import { cambiosDelPadron } from '../servicios/cambios'
+import { CALLES, nombreCalle } from '../servicios/calles'
+import { cambiosDelPadron, lotesDeCalle } from '../servicios/cambios'
 import { conMiles } from '../servicios/valores'
 
 const calleDe = (m) => (m.calle === '0' ? 'Sin medidor' : nombreCalle(m.calle))
@@ -19,8 +19,11 @@ const Candado = () => (
 
 // De cada grupo se elige uno o ninguno, y los dos grupos se combinan.
 const conAnterior = (m) => m.anterior !== null && m.anterior !== undefined
+// En el celular no entra "lectura".
+const CON_LECTURA = <>Con<span className="en-pc"> lectura</span></>
+const SIN_LECTURA = <>Sin<span className="en-pc"> lectura</span></>
 const GRUPOS = [
-  { id: 'anterior', rotulo: 'Anterior', opciones: [['Con', conAnterior], ['Sin', (m) => !conAnterior(m)]] },
+  { id: 'anterior', rotulo: 'Anterior', opciones: [[CON_LECTURA, conAnterior], [SIN_LECTURA, (m) => !conAnterior(m)]] },
   { id: 'recorrida', rotulo: 'Recorrida', opciones: [['Sí', (m) => m.enRecorrida], ['No', (m) => !m.enRecorrida]] },
 ]
 
@@ -28,7 +31,7 @@ const GRUPOS = [
 export default function Padron({ mes }) {
   const [planilla, setPlanilla] = useState(null)
   const [comparar, setComparar] = useState(null) // { previo, importado }
-  const [elegido, setElegido] = useState(null) // recuadro tocado: 'lotes', 'recorrida', 'titulares' o null
+  const [tocado, setTocado] = useState(null) // recuadro tocado: 'lotes', 'recorrida', 'titulares', el número de una calle o null
   const [error, setError] = useState('')
   const [agregar, setAgregar] = useState(null)
   const [busqueda, setBusqueda] = useState('')
@@ -53,12 +56,15 @@ export default function Padron({ mes }) {
   const actual = planilla?.mes === mes ? planilla.medidores.filter((m) => m.enPadron) : null
 
   const cambios = actual && comparar?.previo?.lotes ? cambiosDelPadron(actual, comparar.previo.lotes) : null
-  // Con un recuadro tocado se listan sólo los que cambiaron, con la nota de qué cambió.
-  const notas = cambios?.[elegido]?.length ? new Map(cambios[elegido]) : null
+  // Con un recuadro tocado se listan sólo los que cambiaron, con la nota de qué cambió. Con una
+  // calle, los que están en la recorrida en esa calle, primero los que cambiaron.
+  const deCalle = CALLES.some(([numero]) => numero === tocado)
+  const elegido = deCalle || cambios?.[tocado]?.length ? tocado : null
+  const notas = elegido ? new Map(deCalle ? lotesDeCalle(actual ?? [], comparar?.previo?.lotes ?? null, elegido) : cambios[elegido]) : null
   const lista = notas ? [...notas.keys()] : actual
 
   function elegir(cual) {
-    setElegido(cual)
+    setTocado(cual)
     setFiltros({})
     setBusqueda('')
   }
@@ -87,28 +93,32 @@ export default function Padron({ mes }) {
       {actual?.length === 0 && <p className="centrado tenue">Todavía no hay un padrón. Importalo desde "Período".</p>}
       {actual?.length > 0 && (
         <>
-          <CuentaPadron mes={mes} actual={actual} comparar={comparar} cambios={cambios} elegido={notas ? elegido : null} onElegir={elegir} />
+          <div className="tablero">
+          <CuentaPadron mes={mes} actual={actual} comparar={comparar} cambios={cambios} elegido={elegido} onElegir={elegir} />
           <div className="filtros-padron">
             <label className="rotulo"><span>Buscar:</span><input type="search" placeholder="Lote o titular" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
+            <div className="grupos-padron">
             {GRUPOS.map(({ id, rotulo, opciones }) => {
               const resto = lista.filter((m) => cumple(m, GRUPOS.filter((g) => g.id !== id)))
               return (
                 <div key={id} className="filtros" role="group" aria-label={rotulo}>
                   <span>{rotulo}:</span>
                   {opciones.map(([nombre, prueba], i) => (
-                    <button key={nombre} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="en-pc">({resto.filter(prueba).length})</span></button>
+                    <button key={i} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="en-pc">({resto.filter(prueba).length})</span></button>
                   ))}
                 </div>
               )
             })}
+            </div>
+          </div>
           </div>
           <div className="tabla">
             <table className="fija t-padron">
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Lectura anterior</th><th>Calle del medidor</th><th><span className="en-pc">En la recorrida</span><span className="en-celular">Recorrida</span></th></tr></thead>
               <tbody>
                 {visibles.map((m) => (
-                  <tr key={m.lote} className={m.enRecorrida ? undefined : 'afuera'}>
-                    <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span>{notas && <small>{notas.get(m)}</small>}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
+                  <tr key={m.lote} className={m.enRecorrida && (!deCalle || m.calle === elegido) ? undefined : 'afuera'}>
+                    <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span>{notas?.get(m) && <small className="nota">{notas.get(m)}</small>}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
                     <td>{m.enPadron && <label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} disabled={trabado(m)} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{trabado(m) && <Candado />}{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label>}</td>
                   </tr>

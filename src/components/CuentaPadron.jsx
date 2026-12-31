@@ -42,13 +42,17 @@ export default function CuentaPadron({ mes, actual, comparar, cambios, elegido, 
       <div className="fichas">
         {cuenta('lotes', 'Lotes', actual.length, previo?.lotes?.length ?? null)}
         {cuenta('recorrida', 'En la recorrida', enRecorrida.length, previos?.length ?? previo?.total ?? null)}
-        <div className="ficha calles">
-          {CALLES.map(([numero, nombre]) => (
-            <div key={numero}>
-              <span>{nombre[0].toUpperCase() + nombre.slice(1)}</span>
-              <p><strong>{deCalle(enRecorrida, numero)}</strong> <Diferencia ahora={deCalle(enRecorrida, numero)} antes={deCalle(previos, numero)} /></p>
-            </div>
-          ))}
+        <div className="calles" role="group" aria-label="Calle">
+          {CALLES.map(([numero, nombre]) => {
+            const ahora = deCalle(enRecorrida, numero)
+            return (
+              <button key={numero} className="ficha" aria-pressed={elegido === numero} disabled={!ahora} onClick={() => onElegir(elegido === numero ? null : numero)}>
+                <span>{nombre[0].toUpperCase() + nombre.slice(1)}</span>
+                <p><strong>{ahora}</strong> <Diferencia ahora={ahora} antes={deCalle(previos, numero)} /></p>
+                {previos && <span className="globo">{mesPrevio}: {deCalle(previos, numero)}</span>}
+              </button>
+            )
+          })}
         </div>
         <Recuadro titulo="Nuevo titular" elegido={elegido === 'titulares'} onTocar={tocar('titulares')}>
           <p><strong>{cambios?.titulares.length ?? '—'}</strong></p>
