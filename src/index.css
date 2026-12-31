@@ -41,6 +41,9 @@ button:disabled, .inactivo { opacity: 0.5; cursor: default; }
 .candado { position: relative; display: inline-flex; min-height: 0; padding: 4px 2px; border: 0; background: none; color: #767676; cursor: help; }
 .globo { display: none; position: absolute; right: 0; bottom: 100%; z-index: 2; padding: 5px 9px; border-radius: 7px; background: #333; color: #fff; font-size: 0.8rem; line-height: 1.3; white-space: nowrap; }
 .candado:is(:hover, :focus) .globo { display: block; }
+@media (hover: hover) { .calles .ficha:hover .globo { display: block; } }
+.calles .ficha { position: relative; }
+.ficha .globo:not(.cambio) { bottom: calc(100% + 3px); color: #fff; }
 .tilde input:disabled { cursor: default; }
 
 .tenue { color: var(--tenue); font-size: 0.9rem; }
@@ -317,7 +320,7 @@ button.ficha[aria-pressed='true'] { background: #e6f5f0; border-color: var(--ver
   .filtros-padron .rotulo { grid-area: 2 / 1; }
   .grupos-padron { grid-area: 3 / 1; display: flex; justify-content: space-between; gap: 8px; }
   .filtros-padron .grupos-padron .filtros { gap: 4px; font-size: 0.875rem; }
-  .grupos-padron .filtros button { padding-inline: 7px; }
+  .grupos-padron .filtros button { min-height: 32px; padding: 3px 7px; border-radius: 10px; }
   .fichas { grid-area: 1 / 2 / 4 / 3; align-self: stretch; }
   .ficha { display: flex; flex: none; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; min-width: 100px; padding-inline: 9px; font-size: 0.88rem; }
   .ficha strong { font-size: 1.6rem; }

@@ -117,7 +117,7 @@ export default function Padron({ mes }) {
               <thead><tr><th>Lote</th><th>Titular</th><th className="der">Lectura anterior</th><th>Calle del medidor</th><th><span className="en-pc">En la recorrida</span><span className="en-celular">Recorrida</span></th></tr></thead>
               <tbody>
                 {visibles.map((m) => (
-                  <tr key={m.lote} className={m.enRecorrida ? undefined : 'afuera'}>
+                  <tr key={m.lote} className={m.enRecorrida && (!deCalle || m.calle === elegido) ? undefined : 'afuera'}>
                     <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span>{notas?.get(m) && <small className="nota">{notas.get(m)}</small>}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
                     <td>{m.enPadron && <label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} disabled={trabado(m)} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{trabado(m) && <Candado />}{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label>}</td>
