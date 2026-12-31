@@ -46,7 +46,7 @@ export default function CuentaPadron({ mes, actual, comparar, cambios, elegido, 
           {CALLES.map(([numero, nombre]) => {
             const ahora = deCalle(enRecorrida, numero)
             return (
-              <button key={numero} className="ficha" aria-pressed={elegido === numero} disabled={!ahora} onClick={() => onElegir(elegido === numero ? null : numero)}>
+              <button key={numero} className="ficha" aria-pressed={elegido === numero} disabled={!ahora} title={previos ? `${mesPrevio}: ${deCalle(previos, numero)}` : undefined} onClick={() => onElegir(elegido === numero ? null : numero)}>
                 <span>{nombre[0].toUpperCase() + nombre.slice(1)}</span>
                 <p><strong>{ahora}</strong> <Diferencia ahora={ahora} antes={deCalle(previos, numero)} /></p>
               </button>

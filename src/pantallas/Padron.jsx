@@ -4,7 +4,7 @@ import CuentaPadron from '../components/CuentaPadron'
 import ElegirCalle from '../components/ElegirCalle'
 import { api, mensajeDe } from '../servicios/api'
 import { CALLES, nombreCalle } from '../servicios/calles'
-import { cambiosDelPadron } from '../servicios/cambios'
+import { cambiosDelPadron, lotesDeCalle } from '../servicios/cambios'
 import { conMiles } from '../servicios/valores'
 
 const calleDe = (m) => (m.calle === '0' ? 'Sin medidor' : nombreCalle(m.calle))
@@ -19,8 +19,11 @@ const Candado = () => (
 
 // De cada grupo se elige uno o ninguno, y los dos grupos se combinan.
 const conAnterior = (m) => m.anterior !== null && m.anterior !== undefined
+// En el celular no entra "lectura".
+const CON_LECTURA = <>Con<span className="en-pc"> lectura</span></>
+const SIN_LECTURA = <>Sin<span className="en-pc"> lectura</span></>
 const GRUPOS = [
-  { id: 'anterior', rotulo: 'Anterior', opciones: [['Con', conAnterior], ['Sin', (m) => !conAnterior(m)]] },
+  { id: 'anterior', rotulo: 'Anterior', opciones: [[CON_LECTURA, conAnterior], [SIN_LECTURA, (m) => !conAnterior(m)]] },
   { id: 'recorrida', rotulo: 'Recorrida', opciones: [['Sí', (m) => m.enRecorrida], ['No', (m) => !m.enRecorrida]] },
 ]
 
@@ -54,11 +57,11 @@ export default function Padron({ mes }) {
 
   const cambios = actual && comparar?.previo?.lotes ? cambiosDelPadron(actual, comparar.previo.lotes) : null
   // Con un recuadro tocado se listan sólo los que cambiaron, con la nota de qué cambió. Con una
-  // calle, los que están en la recorrida en esa calle.
+  // calle, los que están en la recorrida en esa calle, primero los que cambiaron.
   const deCalle = CALLES.some(([numero]) => numero === tocado)
   const elegido = deCalle || cambios?.[tocado]?.length ? tocado : null
-  const notas = elegido && !deCalle ? new Map(cambios[elegido]) : null
-  const lista = notas ? [...notas.keys()] : deCalle ? actual?.filter((m) => m.enRecorrida && m.calle === elegido) : actual
+  const notas = elegido ? new Map(deCalle ? lotesDeCalle(actual ?? [], comparar?.previo?.lotes ?? null, elegido) : cambios[elegido]) : null
+  const lista = notas ? [...notas.keys()] : actual
 
   function elegir(cual) {
     setTocado(cual)
@@ -101,7 +104,7 @@ export default function Padron({ mes }) {
                 <div key={id} className="filtros" role="group" aria-label={rotulo}>
                   <span>{rotulo}:</span>
                   {opciones.map(([nombre, prueba], i) => (
-                    <button key={nombre} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="en-pc">({resto.filter(prueba).length})</span></button>
+                    <button key={i} aria-pressed={filtros[id] === i} onClick={() => setFiltros({ ...filtros, [id]: filtros[id] === i ? undefined : i })}>{nombre} <span className="en-pc">({resto.filter(prueba).length})</span></button>
                   ))}
                 </div>
               )
@@ -115,7 +118,7 @@ export default function Padron({ mes }) {
               <tbody>
                 {visibles.map((m) => (
                   <tr key={m.lote} className={m.enRecorrida ? undefined : 'afuera'}>
-                    <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span>{notas && <small>{notas.get(m)}</small>}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
+                    <td>{m.lote}</td><td><span className="nombre-padron">{m.titular}</span>{notas?.get(m) && <small className="nota">{notas.get(m)}</small>}<small className="en-celular">{calleDe(m)}</small></td><td className="der">{conMiles(m.anterior) ?? '—'}</td>
                     <td className={m.calle === '0' ? 'tenue' : undefined}>{calleDe(m)}</td>
                     <td>{m.enPadron && <label className={`tilde ${m.recorridaManual ? 'manual' : ''}`}><input type="checkbox" aria-label={`Lote ${m.lote} en la recorrida`} checked={m.enRecorrida} disabled={trabado(m)} onChange={() => (!m.enRecorrida && m.calle === '0' ? setAgregar(m) : cambiarRecorrida(m))} />{trabado(m) && <Candado />}{m.recorridaManual && <span className="tenue">{m.enRecorrida ? 'agregado' : 'quitado'}</span>}</label>}</td>
                   </tr>
